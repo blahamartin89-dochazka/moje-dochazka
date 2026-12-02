@@ -563,7 +563,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.10";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.11";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2208,9 +2208,20 @@ function leaveAmounts(e){
  const date=e.date||todayISO(),ratio=netRatio(date);
  let vacG=0,sickG=0,dpnG=0,dpnDay=0,cssz=false;
  if(num(e.vacationHours))vacG=r2(num(e.vacationHours)*phv(date));
- if(num(e.sickHours))sickG=r2(num(e.sickHours)*phv(date)); // firemní sick day = plný průměr
+ if(num(e.sickHours))sickG=r2(num(e.sickHours)*sickNetRate());
  if(num(e.dpnHours)){dpnDay=dpnCalendarDay(date);if(dpnDay<=14)dpnG=r2(num(e.dpnHours)*dpnHourlyGross(date));else cssz=true}
- return{vacG,sickG,dpnG,vac:toNet(vacG,date),sick:toNet(sickG,date),dpn:toNet(dpnG,date),ratio,dpnDay,cssz,phv:phv(date),hourly:dpnHourlyGross(date),netish:ratio<1}
+ return{vacG,sickG,dpnG,vac:toNet(vacG,date),sick:sickG,dpn:toNet(dpnG,date),ratio,dpnDay,cssz,phv:phv(date),hourly:dpnHourlyGross(date),netish:ratio<1}
+}
+function sickNetDefault(){return APPF.variant==='kolega'?0:(200+20)}
+function sickNetRate(){
+ const saved=state&&state.rates||{};
+ if(Object.prototype.hasOwnProperty.call(saved,'sickNet'))return num(saved.sickNet);
+ return sickNetDefault();
+}
+function sickNetShown(){
+ const saved=state&&state.rates||{};
+ if(Object.prototype.hasOwnProperty.call(saved,'sickNet'))return num(saved.sickNet)?saved.sickNet:'';
+ return APPF.variant==='kolega'?'':String(sickNetDefault());
 }
 function weekMonday(date){const g=parseISO(date).getDay();return addDays(date,g===0?-6:1-g)}
 /* Hodiny do týdenních 40 h: totalHours minus dojíždění. Depo a základ, které nejsou dojíždění, se počítají. Oběd v totalHours už není. */
@@ -2350,7 +2361,7 @@ function details(){
   if(num(e.weekendHours))row(`Příplatek víkend ${fmtH(num(e.weekendHours))} h${rateMul(rt.weekend)}`,cash(c.wk));
   if(c.holx)row(`Příplatek za svátek ${fmtH(c.holPct)} %`,cash(c.holx));
   if(num(e.vacationHours))row(`Dovolená ${fmtH(num(e.vacationHours))} h`,cash(c.vac));
-  if(num(e.sickHours))row(`Sick day ${fmtH(num(e.sickHours))} h`,cash(c.sick));
+  if(num(e.sickHours))row(`Sick day ${fmtH(num(e.sickHours))} h${rateMul(sickNetRate())}`,cash(c.sick));
   if(num(e.dpnHours))row(`Nemoc (DPN) ${fmtH(num(e.dpnHours))} h`,cash(c.dpn));
   if(num(c.diet))row(`Diety${c.dietWhy?` (${esc(c.dietWhy)})`:''}`,plainCash(c.diet));
   if(c.c.sum)row(`Náhrady`,plainCash(c.c.sum));
@@ -2394,7 +2405,7 @@ function renderPay(){
  <div class="pay-cmp">${MONTHS[pm][0].toUpperCase()+MONTHS[pm].slice(1)} ${py}: <b>${cash(ps.allK)}</b> · rozdíl <b class="${diff>=0?'up':'dn'}">${diffTxt}</b></div>
  <div style="display:flex;gap:14px;align-items:center"><button type="button" class="linkbtn" data-act="eyeT" style="padding:8px 0 0">${ui.hide?'◉ Zobrazit částky':'◉ Skrýt částky'}</button><button type="button" class="linkbtn" data-act="openPrint" style="padding:8px 0 0">Tisk</button></div></div></div>
  ${payInsightsHTML(Y,M)}
- <div class="pay-box"><h3>Rozklad</h3>${row('Zákazník',s.jobH,rt.job,s.jobK)}${row('Alvian / Depo',s.alvH,rt.base,s.alvK)}${row('Dojíždění',s.comH,rt.base,s.comK)}${row('Příplatek přesčas <small class="ot-note">týden přes 40 h</small>',s.otH,rt.ot,s.otK)}${row('Příplatek víkend',s.wkH,rt.weekend,s.wkK)}${row('Příplatek svátek',0,null,s.holK)}${row('Dovolená',s.vacH,null,s.vacK)}${row('Sick day',s.sickH,null,s.sickK)}${row('Nemoc (DPN)',s.dpnH,null,s.dpnK)}${row('Stravné (diety)',0,null,s.dietK)}${row('Náhrady (jízdné, ubyt.)',0,null,s.costK)}
+ <div class="pay-box"><h3>Rozklad</h3>${row('Zákazník',s.jobH,rt.job,s.jobK)}${row('Alvian / Depo',s.alvH,rt.base,s.alvK)}${row('Dojíždění',s.comH,rt.base,s.comK)}${row('Příplatek přesčas <small class="ot-note">týden přes 40 h</small>',s.otH,rt.ot,s.otK)}${row('Příplatek víkend',s.wkH,rt.weekend,s.wkK)}${row('Příplatek svátek',0,null,s.holK)}${row('Dovolená',s.vacH,null,s.vacK)}${row('Sick day',s.sickH,sickNetRate(),s.sickK)}${row('Nemoc (DPN)',s.dpnH,null,s.dpnK)}${row('Stravné (diety)',0,null,s.dietK)}${row('Náhrady (jízdné, ubyt.)',0,null,s.costK)}
  <div class="pay-row total"><span>Celkem</span><b>${cash(s.allK)}</b></div>
  <p class="muted" style="margin:8px 0 0">${fmtH(s.h)} h práce · ${s.days} ${pl(s.days,'směna','směny','směn')} · přesčas ${fmtH(s.otH)} h</p></div>
  <div class="pay-box pay-bal"><h3>Zůstatky ${b.year}</h3><div class="pay-bal-grid"><div><small>Dovolená</small><b>${fmtH(b.vac)} h</b><i>${fmtH(b.old)} stará · ${fmtH(b.nw)} nová</i></div><div><small>Sick days</small><b>${b.sick} ${pl(b.sick,'den','dny','dní')}</b><i>zbývá z ${b.sickAnnual}</i></div></div></div>
@@ -2464,7 +2475,7 @@ function renderPrint(){
 function setOrderField(f,v){const key=`${Y}-${pad(M+1)}`;state.travelOrders=state.travelOrders||{};const o=state.travelOrders[key]||(state.travelOrders[key]={advance:0,orderNo:'',companions:'',receipts:0});o[f]=(f==='advance'||f==='receipts')?num(v):v;saveData();}
 
 /* ---------- nastavení ---------- */
-const RATE_F=[['job','Zákazník (Kč/h)'],['base','Alvian / Depo (Kč/h)'],['ot','Příplatek přesčas (Kč/h)'],['weekend','Příplatek víkend (Kč/h)'],['holidayPct','Příplatek svátek (%)'],['dietShort','Stravné 5–12 h'],['dietMid','Stravné 12–18 h'],['dietLong','Stravné nad 18 h']];
+const RATE_F=[['job','Zákazník (Kč/h)'],['base','Alvian / Depo (Kč/h)'],['sickNet','Sick day (Kč/h čisté)'],['ot','Příplatek přesčas (Kč/h)'],['weekend','Příplatek víkend (Kč/h)'],['holidayPct','Příplatek svátek (%)'],['dietShort','Stravné 5–12 h'],['dietMid','Stravné 12–18 h'],['dietLong','Stravné nad 18 h']];
 const PROF_F=[['name','Jméno','text'],['employeeNo','Osobní číslo','text'],['company','Firma','text'],['place','Pravidelné pracoviště','text'],['homeAddress','Bydliště','text'],['homePlace','Výchozí místo odjezdu / návratu (depo)','text'],['vacationAverageGross','Průměrný výdělek (Kč/h)','number'],['vacationBalanceHours','Zůstatek dovolené (h) – výchozí','number'],['vacationBalanceFrom','…ke dni','date'],['vacationAnnualHours','Dovolená ročně (h)','number'],['sickDaysBalance','Zůstatek sick days','number'],['sickDaysBalanceFrom','…ke dni','date'],['sickDaysAnnual','Sick days ročně','number']];
 const annualVac=p=>p.vacationAnnualHours===undefined||p.vacationAnnualHours===''?160:num(p.vacationAnnualHours);
 function balances(today){
@@ -2512,7 +2523,7 @@ function renderSettings(){
  const r=R(),p=P(),b=balances();const vd=r2(b.vac/8);
  const ownCloud=()=>{try{return JSON.parse(localStorage.getItem(lsp('cloud'))||'{}')||{}}catch(e){return{}}};const cloudPanel=APPF.allowCloudKeys?`<details class="panel adv"><summary>Pro pokročilé</summary><h2>Vlastní cloud</h2><p class="muted">Volitelné. Bez klíče je synchronizace i ukládání fotek do cloudu vypnuté. Po uložení klíče stránku obnov.</p><div class="grid"><div class="f wide"><label for="ownCloudUrl">Supabase URL</label><input id="ownCloudUrl" value="${esc(ownCloud().url||'')}" autocomplete="off" placeholder="https://….supabase.co"></div><div class="f wide"><label for="ownCloudKey">Anon klíč</label><input id="ownCloudKey" value="${esc(ownCloud().key||'')}" autocomplete="off"></div></div></details>`:'';$('#settings').innerHTML=`<div class="settings-grid"><div class="panel"><div class="detail-label">DOVOLENÁ</div><div class="bal">${fmtH(b.vac)} h</div><p class="muted">Stará ${fmtH(b.old)} h · nová ${fmtH(b.nw)} h · letos ${fmtH(b.usedOld+b.usedNew)} h${b.planned?`, z toho plán ${fmtH(b.planned)} h`:''}. Od 1. 1. +${fmtH(b.ann)} h.</p></div>
  <div class="panel"><div class="detail-label">SICK DAYS ${todayISO().slice(0,4)}</div><div class="bal">${b.sick} ${pl(b.sick,'den','dny','dní')}</div><p class="muted">Vyčerpáno ${b.usedS} ${pl(b.usedS,'den','dny','dní')}.</p></div>
- <div id="setupBlock"><div class="panel"><h2>Sazby</h2><div class="grid" style="margin-top:12px">${RATE_F.map(([k,l])=>`<div class="f"><label>${l}</label><input data-rate="${k}" inputmode="decimal" placeholder="${APPF.variant==='kolega'?'':(k.startsWith('diet')?'':k==='holidayPct'?'%':'Kč/h')}" value="${k==='otBonus'?esc(otBonusShown()):(['job','base','ot','weekend'].includes(k)&&!num(r[k])?'':esc(r[k]))}"></div>`).join('')}</div><p class="muted">Dojíždění = sazba Alvian a není přesčas. Příplatek přesčas je jednou, za hodiny týdne přes 40 h (po–ne, bez dojíždění).</p></div>
+ <div id="setupBlock"><div class="panel"><h2>Sazby</h2><div class="grid" style="margin-top:12px">${RATE_F.map(([k,l])=>`<div class="f"><label>${l}</label><input data-rate="${k}" inputmode="decimal" placeholder="${APPF.variant==='kolega'?'':(k.startsWith('diet')?'':k==='holidayPct'?'%':'Kč/h')}" value="${k==='otBonus'?esc(otBonusShown()):k==='sickNet'?esc(sickNetShown()):(['job','base','ot','weekend'].includes(k)&&!num(r[k])?'':esc(r[k]))}"></div>`).join('')}</div><p class="muted">Dojíždění = sazba Alvian a není přesčas. Příplatek přesčas je jednou, za hodiny týdne přes 40 h (po–ne, bez dojíždění).</p></div>
  <div class="panel"><h2>Profil</h2><div class="grid" style="margin-top:12px">${PROF_F.map(([k,l,t])=>`<div class="f ${t==='text'&&k!=='employeeNo'?'wide':''}"><label>${l}</label>${t==='date'?czField('date',`data-prof="${k}" data-type="date"`,p[k]??''):`<input ${k==='name'?'id="profName"':''} data-prof="${k}" data-type="${t}" ${t==='number'?'inputmode="decimal"':''} value="${esc(k==='vacationAnnualHours'?annualVac(p):(p[k]??''))}">`}</div>`).join('')}</div></div></div>
  <div class="panel" style="grid-column:1/-1"><h2>Rychlé přidání</h2><div class="grid" style="margin-top:12px"><div class="f"><label>Depo od</label><input data-tpl="depo.start" inputmode="numeric" placeholder="06:00" value="${esc(tpl.depo.start)}"></div><div class="f"><label>Depo do</label><input data-tpl="depo.end" inputmode="numeric" placeholder="14:30" value="${esc(tpl.depo.end)}"></div><div class="f"><label>Depo pauza (h) · 0 = bez oběda</label><input inputmode="decimal" data-tpl="depo.lunch" value="${esc(tpl.depo.lunch)}"></div><div class="f"><label>Depo poznámka</label><input data-tpl="depo.note" value="${esc(tpl.depo.note)}"></div><div class="f"><label>Sazba Depo = základ (Kč/h)</label><input inputmode="decimal" data-tpl="rate" placeholder="${APPF.variant==='kolega'?'':'Kč/h'}" value="${num(r.base)?esc(r.base):''}"></div><div class="f"><label>Dovolená h/den</label><input inputmode="decimal" data-tpl="vacHours" value="${esc(tpl.vacHours)}"></div><div class="f"><label>Nemoc h/den</label><input inputmode="decimal" data-tpl="sickHours" value="${esc(tpl.sickHours)}"></div><div class="f"><label for="stampRound">Zaokrouhlení razítek</label><select id="stampRound" data-ui="stampRound"><option value="15" ${stampStep()===15?'selected':''}>15 min</option><option value="30" ${stampStep()===30?'selected':''}>30 min</option><option value="60" ${stampStep()===60?'selected':''}>60 min</option></select></div></div><p class="muted">Šablony jsou v tomto zařízení. Razítko den samo neuloží.</p></div>
  ${accessPanelHTML()}${typeof renderSlipsPanel==='function'?renderSlipsPanel():''}${hooks.account?hooks.account():''}${craneSettingsHTML()}<div class="panel" style="grid-column:1/-1"><h2>Zvuky</h2>
@@ -3061,7 +3072,7 @@ function openSlipForm(slip){
    <div class="slip-cam-row"><label class="btn sec st-file"><span id="slipCamLbl">📷 Vyfotit</span><input type="file" accept="image/*" capture="environment" data-st-file="slipForm" data-st-src="camera"></label><label class="btn sec st-file"><span>🖼️ Galerie</span><input type="file" accept="image/*" data-st-file="slipForm" data-st-src="gallery"></label><button type="button" class="btn sec small" id="slipOcrBtn" data-act="slipOcr" hidden>Načíst z fotky</button><button type="button" class="btn danger" id="slipDel" data-st-act="slipDelPhoto" hidden>Smazat</button></div>
   <p class="slip-msg" id="slipMsg" hidden></p>
   <p class="muted">Po vyfocení se čísla zkusí načíst sama. Zkontroluj je. Povinné je období a použitý průměr. Uloží se až tlačítkem dole.</p>
-  <p class="muted slip-avg-hint" id="slipAvgHint" hidden>Na pásce je použitý průměr 0,00. Dovolená a sick day berou průměr z předchozí výplatnice, nebo z Nastavení.</p>
+  <p class="muted slip-avg-hint" id="slipAvgHint" hidden>Na pásce je použitý průměr 0,00. Dovolená a nemoc berou průměr z předchozí výplatnice, nebo z Nastavení. Sick day bere sazbu v Nastavení.</p>
   <div class="grid slip-fields">${fields}</div></div>
   <div class="qfoot"><button type="button" class="btn qsave" data-act="slipSave">✓ Uložit výplatnici</button></div></div>`;
  if(!$('#dlg').open)$('#dlg').showModal();renderSlipPhotos();
