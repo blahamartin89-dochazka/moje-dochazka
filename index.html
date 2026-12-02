@@ -547,7 +547,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-11-30.3";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-11-30.4";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -1544,19 +1544,16 @@ function drawVyuct(doc,trips){FS.k=1.2;FS.c=INK;const B=BLUE,X=[10.2,25.5,70.2,8
  [[6,['Počátek a','konec','pracovního','výkonu','(hodina)']],[7,['Jízdné','a místní','doprava','Kč']],[8,['Stravné','(připl. na','stravné)','Kč']],[9,['Nocležné','Kč']],[10,['Nutné','vedlejší','výdaje','Kč']],[11,['Celkem','Kč']],[12,['Upraveno','Kč']]].forEach(([c,ls])=>pMulti(doc,ls,(X[c]+X[c+1])/2,32.4,{sz:5.3,st:'bold',al:'center',lh:2.25}));
  ['1','2','3','4','5','6','7','8','9','10','11','12'].forEach((s,i)=>{const a=i===0?X[0]:i===1?X[1]:X[i+1],b=i===0?X[1]:i===1?X[3]:X[i+2];pT(doc,s,(a+b)/2,47.8,{sz:3.8,al:'center'})});
  const tot={f:0,d:0,l:0,o:0,k:0,s:0};
- for(let b=0;b<22;b++){const y=Y0+b*2*LH,e=trips[b>>1],ret=b%2===1;pL(doc,X[0],y+2*LH,X[13],y+2*LH,.45);pL(doc,X[1],y+LH,X[13],y+LH,.15);
+ const slots=[];for(const e of trips)slots.push(...vyuctSlots(e));
+ for(let b=0;b<22;b++){const y=Y0+b*2*LH,s=slots[b];pL(doc,X[0],y+2*LH,X[13],y+2*LH,.45);pL(doc,X[1],y+LH,X[13],y+LH,.15);
   pT(doc,'Odjezd:',X[1]+.5,y+LH/2,{sz:5.6});pT(doc,'Příjezd:',X[1]+.5,y+LH*1.5,{sz:5.6});
-  if(!e)continue;const t=e.travel||{},c=calc(e);
-  pT(doc,dmyy(e.date),(X[0]+X[1])/2,y+LH,{sz:5.8,st:'bold',al:'center'});
-  const outFrom=String(t.from||'').trim(),outTo=String(t.to||'').trim();
-  const from=ret?(String(t.returnFrom||'').trim()||outTo):outFrom;
-  const toPlace=ret?(String(t.returnTo||'').trim()||outFrom):outTo;
-  const dep=ret?t.returnStart:t.start,arr=ret?t.returnArrival:t.arrival;
-  pT(doc,from,X[1]+10.2,y+LH/2,{sz:5.8});pT(doc,dep||'',(X[2]+X[3])/2,y+LH/2,{sz:5.8,al:'center'});pT(doc,toPlace,X[1]+10.2,y+LH*1.5,{sz:5.8});pT(doc,arr||'',(X[2]+X[3])/2,y+LH*1.5,{sz:5.8,al:'center'});
-  pT(doc,String(t.transport||'').trim()||'AUS',(X[3]+X[4])/2,y+LH/2,{sz:5.8,al:'center'});
-  if(ret){const ym=y+LH*1.5,cc=(k,v)=>pT(doc,v,(X[k]+X[k+1])/2,ym,{sz:5.8,al:'center'});const s=c.diet+c.c.sum;
-   cc(7,nz(c.c.fare+c.c.km));cc(8,nz(c.diet));cc(9,nz(c.c.lodging));cc(10,nz(c.c.other));cc(11,nz(s));
-   tot.f+=c.c.fare+c.c.km;tot.d+=c.diet;tot.l+=c.c.lodging;tot.o+=c.c.other;tot.s+=s}}
+  if(!s)continue;const c=calc(s.e);
+  if(s.showDate)pT(doc,dmyy(s.e.date),(X[0]+X[1])/2,y+LH,{sz:5.8,st:'bold',al:'center'});
+  pT(doc,s.from,X[1]+10.2,y+LH/2,{sz:5.8});pT(doc,s.dep||'',(X[2]+X[3])/2,y+LH/2,{sz:5.8,al:'center'});pT(doc,s.to,X[1]+10.2,y+LH*1.5,{sz:5.8});pT(doc,s.arr||'',(X[2]+X[3])/2,y+LH*1.5,{sz:5.8,al:'center'});
+  pT(doc,String(s.transport||'').trim()||'AUS',(X[3]+X[4])/2,y+LH/2,{sz:5.8,al:'center'});
+  if(s.money){const ym=y+LH*1.5,cc=(k,v)=>pT(doc,v,(X[k]+X[k+1])/2,ym,{sz:5.8,al:'center'});const sum=c.diet+c.c.sum;
+   cc(7,nz(c.c.fare+c.c.km));cc(8,nz(c.diet));cc(9,nz(c.c.lodging));cc(10,nz(c.c.other));cc(11,nz(sum));
+   tot.f+=c.c.fare+c.c.km;tot.d+=c.diet;tot.l+=c.c.lodging;tot.o+=c.c.other;tot.s+=sum}}
  // součty
  const ty=[219.4,227.3,235.0,242.3];pL(doc,115.9,ty[3],200.4,ty[3],.45);[115.9,200.4].forEach(x=>pL(doc,x,219.2,x,ty[3],.45));pL(doc,115.9,ty[1],200.4,ty[1],.3);pL(doc,115.9,ty[2],200.4,ty[2],.3);
  [129.2,140.6,152.0,163.5].forEach(x=>pL(doc,x,219.2,x,ty[1],.3));[174.9,188.2].forEach(x=>pL(doc,x,219.2,x,ty[3],.3));
@@ -1569,8 +1566,10 @@ function drawVyuct(doc,trips){FS.k=1.2;FS.c=INK;const B=BLUE,X=[10.2,25.5,70.2,8
  [['O – osobní vlak','AUS – auto služební'],['R – rychlík','AUV – auto vlastní'],['A – autobus','MOS – motocykl služební'],['L – letadlo','P – pěšky']].forEach(([a,b],i)=>{const y=237.7+i*3.6;pT(doc,a,9.8,y,{sz:5.6});pT(doc,b,33.4,y,{sz:5.6})});
  ['1) Dobu odjezdu a příjezdu vyplňte podle jízdního řádu.','2) Uvádějte ve zkratce.','3) Počet km uvádějte jen při použití jiného než veřejného hromadného dopravního prostředku.','4) Uvádí se pouze při uplatňování náhrad podle sazby za kilometry.'].forEach((s,i)=>pT(doc,s,9.8,265.8+i*2.95,{sz:5}));
  pL(doc,132.3,272.4,201,272.4,.2,INK,DOT);pT(doc,'datum a podpis vyúčtovatele',166.7,275.9,{sz:5.2,st:'bold',al:'center'});pT(doc,'mSk - 501',9.8,289.6,{sz:4.6})}
+function vyuctSlots(e){const t=e.travel||{};const legs=Array.isArray(t.legs)&&t.legs.length>2?t.legs:null;if(!legs){const outFrom=String(t.from||'').trim(),outTo=String(t.to||'').trim();return [{e,showDate:true,money:false,from:outFrom,to:outTo,dep:t.start||'',arr:t.arrival||'',transport:t.transport},{e,showDate:true,money:true,from:String(t.returnFrom||'').trim()||outTo,to:String(t.returnTo||'').trim()||outFrom,dep:t.returnStart||'',arr:t.returnArrival||'',transport:t.transport}]}return legs.map((l,i)=>({e,showDate:i===0,money:i===legs.length-1,from:String(l.from||'').trim(),to:String(l.to||'').trim(),dep:l.start||'',arr:l.arrival||'',transport:t.transport}))}
+function cestakChunks(trips){const chunks=[],MAX=22,DAYS=11;let cur=[],n=0;for(const e of trips||[]){const k=vyuctSlots(e).length;if(cur.length&&(n+k>MAX||cur.length>=DAYS)){chunks.push(cur);cur=[];n=0}cur.push(e);n+=k}if(cur.length||!chunks.length)chunks.push(cur);return chunks}
 async function cestakPdf(){await pdfLibs();const key=`${Y}-${pad(M+1)}`,o=Object.assign({advance:0,orderNo:'',companions:'',receipts:0},(state.travelOrders||{})[key]||{}),trips=tripEntries(Y,M);
- const doc=newDoc(),chunks=[];for(let i=0;i<trips.length;i+=11)chunks.push(trips.slice(i,i+11));if(!chunks.length)chunks.push([]);
+ const doc=newDoc(),chunks=cestakChunks(trips);
  chunks.forEach((c,i)=>{if(i)doc.addPage();drawPrikaz(doc,c,o);doc.addPage();drawVyuct(doc,c)});
  doc.setProperties({title:`Cestovní příkaz – ${MONTHS[M]} ${Y}`,author:P().name||'',creator:'Moje docházka'});
  return new File([doc.output('blob')],cestakFileName(),{type:'application/pdf'})}
@@ -1582,7 +1581,7 @@ async function sharePdf(make,btn){const old=btn&&btn.textContent;if(btn){btn.dis
  finally{if(btn){btn.disabled=false;btn.textContent=old}}}
 async function bothPdf(){await pdfLibs();const doc=newDoc();drawDochazka(doc);
  const key=`${Y}-${pad(M+1)}`,o=Object.assign({advance:0,orderNo:'',companions:'',receipts:0},(state.travelOrders||{})[key]||{}),trips=tripEntries(Y,M);
- const chunks=[];for(let i=0;i<trips.length;i+=11)chunks.push(trips.slice(i,i+11));if(!chunks.length)chunks.push([]);
+ const chunks=cestakChunks(trips);
  chunks.forEach(c=>{doc.addPage();drawPrikaz(doc,c,o);doc.addPage();drawVyuct(doc,c)});
  doc.setProperties({title:`Docházka a cestovní příkaz – ${MONTHS[M]} ${Y}`,author:P().name||'',creator:'Moje docházka'});
  return new File([doc.output('blob')],pdfFileName('dochazka-cestak'),{type:'application/pdf'})}
@@ -1796,7 +1795,7 @@ function cestakInsideNote(e){if(!e)return '';const t=e.travel||{};const a=toMin(
 function paintRqHint(){const el=$('#rq_hint');if(!el)return;const btn=document.querySelector('[data-act="rqSave"]');const date=btn&&btn.dataset.date;const es=date?(state.entries||[]).filter(e=>e.date===date):[];const work=es.find(e=>e.startTime&&e.endTime)||{};el.textContent=cestakInsideNote({startTime:work.startTime,endTime:work.endTime,travel:{start:normClock($('#rq_leave')&&$('#rq_leave').value),arrival:normClock($('#rq_arr')&&$('#rq_arr').value),returnStart:normClock($('#rq_dep')&&$('#rq_dep').value),returnArrival:normClock($('#rq_home')&&$('#rq_home').value)}})}
 
 function lastTripTo(exceptDate){const rows=[...(state.entries||[])].filter(e=>e&&!e.noTravelOrder&&e.travel&&String(e.travel.to||'').trim()&&String(e.date||'')!==String(exceptDate||''));rows.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id||'').localeCompare(String(a.id||'')));for(const e of rows){const p=usablePlace(e.travel.to);if(p)return p}return ''}
-function legRowHTML(i,leg){const a='leg'+i+'_go',b='leg'+i+'_in';return `<section class="trip-card leg"><div class="leg-top"><input class="trip-place" data-leg-from list="rq_places" value="${esc(leg.from||'')}" placeholder="${esc(HK_PLACE||'Odkud')}" aria-label="Odkud" autocomplete="off"><button type="button" data-act="legDel" aria-label="Odebrat úsek">×</button><span aria-hidden="true">→</span><input class="trip-place" data-leg-to list="rq_places" value="${esc(leg.to||'')}" placeholder="Kam" aria-label="Kam" autocomplete="off"></div><div class="trip-times">${rqClock(a,'Odjezd',leg.start||'','in')}${rqClock(b,'Příjezd',leg.arrival||'','out')}</div></section>`}
+function legRowHTML(i,leg){const a='leg'+i+'_go',b='leg'+i+'_in';return `<section class="trip-card leg"><div class="leg-top"><input class="trip-place" data-leg-from list="rq_places" value="${esc(leg.from||'')}" placeholder="${esc(HK_PLACE||'Odkud')}" aria-label="Odkud" autocomplete="off"><button type="button" data-act="legDel" aria-label="Odebrat úsek">×</button><span aria-hidden="true">Odjezd → Příjezd</span><input class="trip-place" data-leg-to list="rq_places" value="${esc(leg.to||'')}" placeholder="Kam" aria-label="Kam" autocomplete="off"></div><div class="trip-times">${rqClock(a,'Odjezd',leg.start||'','in')}${rqClock(b,'Příjezd',leg.arrival||'','out')}</div></section>`}
 function readLegRows(){return [...document.querySelectorAll('#rq_legs .leg')].map(row=>{const times=row.querySelectorAll('input[type="time"]');return {from:canonPlace((row.querySelector('[data-leg-from]')||{}).value||''),to:canonPlace((row.querySelector('[data-leg-to]')||{}).value||''),start:normClock(times[0]&&times[0].value),arrival:normClock(times[1]&&times[1].value)}})}
 function paintLegEditor(legs){const box=$('#rq_legs');if(!box)return;const rows=legs&&legs.length?legs:[{from:HK_PLACE||'',to:'',start:'',arrival:''}];box.innerHTML=rows.map((l,i)=>legRowHTML(i,l)).join('')+'<button type="button" class="btn sec rq-add" data-act="legAdd">+ Přidat úsek</button>';if(typeof syncTripClocks==='function')syncTripClocks(box)}
 function openQuickCestak(date){
