@@ -421,6 +421,16 @@ dialog.tripdlg .dlg-body.rd-body{padding-bottom:96px}
 .dd-badge{font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}
 .dd-badge.ok{background:#e3f5e9;color:#1b7f3b}.dd-badge.part{background:#fff3cd;color:#7a5a00}.dd-badge.todo{background:#eef2f7;color:#5a6b85}
 .dd-edit{flex:0 0 auto;font-weight:800;padding:10px 14px}
+.dd-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.dd-del{background:#fff;color:#a2332a;border:1px solid #e8b4ae;box-shadow:none;font-weight:750;padding:7px 10px;font-size:13px;min-height:36px;border-radius:10px}
+.dd-rec-acts{display:flex;justify-content:flex-end;gap:6px;margin:0 0 6px}
+.ask-dlg{border:0;border-radius:18px;padding:18px 16px 14px;max-width:min(420px,calc(100vw - 24px));color:#1d304b}
+.ask-dlg::backdrop{background:#0e1c3388}
+.ask-dlg h2{margin:0 0 8px;font-size:20px}
+.ask-dlg p{margin:0 0 6px}
+.ask-del-acts{display:flex;gap:8px;margin-top:14px}
+.ask-del-acts .btn{flex:1;min-height:48px}
+.ask-del-go{background:#a2332a;color:#fff}
 .dd-block{background:#f7faff;border:1px solid #e4ebf5;border-radius:14px;padding:12px;margin:0 0 10px}
 .dd-block h3{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#124b92}
 .dd-when{margin:0;font-size:17px;font-weight:750;color:#14233b}
@@ -563,7 +573,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.14";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.15";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2347,7 +2357,7 @@ function details(){
  const date=parseISO(k).toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const st=typeof dayLogged==='function'&&dayLogged(es)?'ok':(es.length?'part':'todo');
  const stTxt=st==='ok'?'uloženo':(st==='part'?'rozpracováno':'nezapsáno');
- const topEdit=!es.length||es.length>1?'':`<button type="button" class="btn dd-edit" data-act="quickDay" data-date="${esc(k)}">Upravit</button>`;let h=`<div class="dd-top"><div class="dd-top-t"><h2 class="detail-date">${date}</h2><i class="dd-badge ${st}">${stTxt}</i></div>${topEdit}</div>${hol?`<span class="chip">Svátek: ${esc(hol)}</span>`:''}${dayOverCap(es)?`<p class="overcap">${overCapNote()}</p>`:''}`;
+ const topEdit=es.length===1?`<button type="button" class="btn dd-edit" data-act="quickDay" data-date="${esc(k)}">Upravit</button>`:'';const topDel=es.length?`<button type="button" class="btn dd-del" data-act="delDay" data-date="${esc(k)}">${es.length>1?'Smazat den':'Smazat'}</button>`:'';const topActs=topEdit||topDel?`<span class="dd-acts">${topEdit}${topDel}</span>`:'';let h=`<div class="dd-top"><div class="dd-top-t"><h2 class="detail-date">${date}</h2><i class="dd-badge ${st}">${stTxt}</i></div>${topActs}</div>${hol?`<span class="chip">Svátek: ${esc(hol)}</span>`:''}${dayOverCap(es)?`<p class="overcap">${overCapNote()}</p>`:''}`;
  if(!es.length)return h+`<p class="empty"><b>Nezapsáno.</b> Zatím tu není žádný záznam.</p><div class="no-print">${quickButtons([k])}</div>`;
  for(const e of es){const c=calc(e),rt=R();
   const hrs=num(e.totalHours)||num(e.vacationHours)||num(e.sickHours)||num(e.dpnHours)||num(e.doctorHours);
@@ -2372,7 +2382,7 @@ function details(){
   const showCest=!leaveDay&&!!(primary&&e.id===primary.id&&(job||holder||off||(typeof travelClaim==='function'&&travelClaim(e))));
   const extra=showCest&&!off&&typeof cestakExtraLine==='function'?cestakExtraLine(es):'';
   const cest=showCest?`<section class="dd-block"><h3>Cesťák</h3>${off?'<p class="dd-when">Bez cesťáku</p>':`<button type="button" class="dd-cest" data-act="quickCestak" data-date="${esc(e.date)}">${holder||(typeof travelClaim==='function'&&travelClaim(e))?esc(cestakSummaryText(holder||e)||'Cesťák'):'Doplnit cesťák'}</button>`}${extra?`<p class="muted">${esc(extra)}</p>`:''}<label class="chk st-skip"><input type="checkbox" data-act="noCestak" data-date="${esc(e.date)}" ${off?'checked':''}> Bez cesťáku</label></section>`:'';
-  h+=`<section class="dd-block"><h3>Docházka</h3>${es.length>1?'<button type="button" class="btn sec small" data-act="quickDay" data-date="'+esc(e.date)+'" data-id="'+esc(e.id)+'">Upravit</button>':''}<p class="dd-when">${esc(when)}</p>${num(e.lunchHours)?`<div class="alv-row"><span>Z toho oběd: <b>${esc(lunchBreakLabel(e.lunchHours))}</b></span></div>`:''}${note}${chips.length?`<div class="dd-chips">${chips.join('')}</div>`:''}</section><section class="dd-block"><h3>Peníze</h3><p class="dd-money"><small>Celkem od firmy</small>${cash(c.all)}</p><div class="rows">${rows.join('')}</div></section>${cest}${stitekDetailHTML(e)}<div class="dd-tools"><button type="button" class="dd-dot" data-act="entryMenu" aria-label="Další akce">⋯</button><div class="dd-menu" hidden><button type="button" class="dd-danger" data-act="del" data-id="${esc(e.id)}">Smazat</button></div></div>`}
+  h+=`<section class="dd-block"><h3>Docházka</h3>${es.length>1?`<div class="dd-rec-acts"><button type="button" class="btn sec small" data-act="quickDay" data-date="${esc(e.date)}" data-id="${esc(e.id)}">Upravit</button><button type="button" class="btn dd-del" data-act="delOne" data-id="${esc(e.id)}">Smazat</button></div>`:''}<p class="dd-when">${esc(when)}</p>${num(e.lunchHours)?`<div class="alv-row"><span>Z toho oběd: <b>${esc(lunchBreakLabel(e.lunchHours))}</b></span></div>`:''}${note}${chips.length?`<div class="dd-chips">${chips.join('')}</div>`:''}</section><section class="dd-block"><h3>Peníze</h3><p class="dd-money"><small>Celkem od firmy</small>${cash(c.all)}</p><div class="rows">${rows.join('')}</div></section>${cest}${stitekDetailHTML(e)}`}
  return h+`<button type="button" class="btn sec dd-add" data-act="add" data-date="${esc(k)}">+ Další záznam v tento den</button>`;
 }
 function monthRange(){const ks=state.entries.map(e=>e.date?.slice(0,7)).filter(Boolean).concat(Object.keys(state.travelOrders||{})).sort();const t=new Date(),cur=`${t.getFullYear()}-${pad(t.getMonth()+1)}`;if(!ks.length)return[cur];let a=ks[0],b=ks[ks.length-1]>cur?ks[ks.length-1]:cur;const out=[];let[y,m]=a.split('-').map(Number);while(`${y}-${pad(m)}`<=b){out.push(`${y}-${pad(m)}`);m++;if(m>12){m=1;y++}}return out.slice(-24).reverse()}
@@ -2817,6 +2827,11 @@ async function saveForm(){
  toast(cest?(cestakPartial(e)?'Cesťák rozpracován':'Cesťák uložen'):'Uloženo','silent');
 }
 function delEntry(id){const e=state.entries.find(x=>x.id===id);if(!e)return;if(!confirm(`Smazat záznam ${fmtDate(e.date)}${entryLabel(e)?' – '+entryLabel(e):''}?`))return;state.entries=state.entries.filter(x=>x.id!==id);saveData();if($('#dlg').open)$('#dlg').close();render();toast('Smazáno')}
+let pendingDel=null;
+function askDlg(){let d=$('#askDlg');if(!d){d=document.createElement('dialog');d.id='askDlg';d.className='ask-dlg';d.addEventListener('close',()=>{pendingDel=null});d.addEventListener('cancel',ev=>{ev.preventDefault();if(d.open)d.close()});document.body.appendChild(d)}return d}
+function askDelete(date,ids){const all=(byDate()[date]||[]);const list=ids?all.filter(e=>ids.includes(e.id)):all;if(!list.length)return;pendingDel={date,ids:list.map(e=>e.id),all:!ids};const when=parseISO(date).toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const n=list.length;const what=ids?`Smaže se tento 1 záznam${entryLabel(list[0])?' · '+esc(entryLabel(list[0])):''}.`:`Smaže se ${n} ${pl(n,'záznam','záznamy','záznamů')}, docházka i cesťák.`;const d=askDlg();d.innerHTML=`<h2>Opravdu smazat?</h2><p><b>${esc(when)}</b></p><p>${what}</p><div class="ask-del-acts"><button type="button" class="btn sec" data-act="delCancel">Zrušit</button><button type="button" class="btn ask-del-go" data-act="delConfirm">Smazat</button></div>`;if(!d.open)d.showModal()}
+function finishDayDelete(date){saveData();const d=$('#askDlg');if(d&&d.open)d.close();const left=(byDate()[date]||[]).length;if($('#dlg').open&&document.querySelector('#dlg .day-detail')){if(left)openDayDetail(date);else $('#dlg').close()}render();toast('Smazáno','silent')}
+function runAskDelete(){const job=pendingDel;if(!job)return;pendingDel=null;const ids=new Set(job.ids);if(job.all)keepSharedPhotos([job.date]);state.entries=state.entries.filter(e=>!ids.has(e.id));finishDayDelete(job.date)}
 
 /* ---------- záloha souboru ---------- */
 function crc32(buf){let c=0xffffffff;for(let i=0;i<buf.length;i++){c^=buf[i];for(let k=0;k<8;k++)c=(c>>>1)^(c&1?0xedb88320:0)}return(c^0xffffffff)>>>0}
@@ -2924,6 +2939,10 @@ document.addEventListener('click',ev=>{
   if(act==='pickDelete')return deletePickedDays();
   if(act==='edit')return openForm(state.entries.find(x=>x.id===a.dataset.id));
   if(act==='del')return delEntry(a.dataset.id);
+  if(act==='delDay')return askDelete(a.dataset.date);
+  if(act==='delOne'){const e=state.entries.find(x=>x.id===a.dataset.id);if(!e)return;return askDelete(e.date,[e.id])}
+  if(act==='delCancel'){const d=$('#askDlg');if(d&&d.open)d.close();return}
+  if(act==='delConfirm')return runAskDelete();
   if(act==='delForm')return delEntry(editing.id);
   if(act==='close')return $('#dlg').close();
   if(act==='noteToggle'){const b=$('#noteBox'),t=$('#noteToggle');if(b)b.hidden=false;if(t)t.hidden=true;$('#f_note')?.focus();return}
