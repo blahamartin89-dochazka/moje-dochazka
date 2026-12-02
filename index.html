@@ -578,7 +578,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.22";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.23";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2470,10 +2470,13 @@ function monthMoreHTML(y,m){
  const by=dayTotals(year);
  let longD='',longH=0,bestD='',bestK=0;
  for(const [d,g] of by){if(g.h>longH){longH=g.h;longD=d}if(g.all>bestK){bestK=g.all;bestD=d}}
+ let payM=-1,payK=0;
+ for(let mi=0;mi<12;mi++){if(!state.entries.some(e=>e&&e.date&&+e.date.slice(0,4)===y&&+e.date.slice(5,7)===mi+1))continue;const tot=summary(y,mi).all;if(tot>payK){payK=tot;payM=mi}}
  const worked=[...by.entries()].filter(([,g])=>g.h>0).map(([d])=>d).sort();
  let run=0,bestRun=0,prevD='';
  for(const d of worked){run=prevD&&addDays(prevD,1)===d?run+1:1;if(run>bestRun)bestRun=run;prevD=d}
- const rec=`<div class="pay-box"><h3>Rekordy ${y}</h3><div class="stat-grid"><div><small>Nejdelší směna</small><b>${longH?fmtH(r2(longH))+' h':'–'}</b><small>${longD?dm(longD):''}</small></div><div><small>Nejlepší den</small><b>${bestD?cash(bestK):'–'}</b><small>${bestD?dm(bestD):''}</small></div><div><small>Nejvíc dnů v řadě</small><b>${bestRun||'–'}</b><small>${bestRun?pl(bestRun,'den','dny','dní')+' s prací':''}</small></div></div></div>`;
+ const mon=payM<0?'':MONTHS[payM][0].toUpperCase()+MONTHS[payM].slice(1)+' '+y;
+ const rec=`<div class="pay-box"><h3>Rekordy ${y}</h3><div class="stat-grid"><div><small>Výdělek za den</small><b>${bestD?cash(bestK):'–'}</b><small>${bestD?dm(bestD):''}</small></div><div><small>Výplata za měsíc</small><b>${payM<0?'–':cash(payK)}</b><small>${mon}</small></div><div><small>Délka směny</small><b>${longH?fmtH(r2(longH))+' h':'–'}</b><small>${longD?dm(longD):''}</small></div><div><small>Nejvíc dnů v řadě</small><b>${bestRun||'–'}</b><small>${bestRun?pl(bestRun,'den','dny','dní')+' s prací':''}</small></div></div></div>`;
  const es=monthEntries(y,m);let pay=0,hrs=0;for(const e of es){pay+=calc(e).work;hrs+=num(e.totalHours)}
  const rate=hrs>0?r2(pay/hrs):0;
  const hour=`<div class="pay-box"><h3>Výdělek na hodinu</h3><b style="font-size:28px;color:#124b92">${hrs?cash(rate):'–'}</b><p class="muted">Průměr mzdy za odpracovanou hodinu v tomto měsíci, bez diet a náhrad.</p></div>`;
