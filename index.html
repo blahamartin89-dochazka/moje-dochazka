@@ -137,8 +137,10 @@ body[data-view]:not([data-view="calendar"]) #detail{display:none!important}
 #detail{margin:0 0 16px}
 body[data-view="calendar"] main{display:flex;flex-direction:column}
 body[data-view="calendar"] #monthcontrol{order:1;margin:0 0 8px}
-body[data-view="calendar"] #calendarView{order:2}
-body[data-view="calendar"] .intro{order:3;margin-top:12px}
+body[data-view="calendar"] .intro{order:2;margin:0 0 8px;flex-direction:column;align-items:stretch;gap:6px}
+body[data-view="calendar"] .intro > div:last-child{display:flex!important;flex-wrap:nowrap!important;gap:6px;width:100%;justify-content:stretch}
+body[data-view="calendar"] #pickBtn,body[data-view="calendar"] #addBtn,body[data-view="calendar"] #eye{flex:1 1 0;min-width:0;white-space:nowrap;padding:8px 4px;font-size:13px;line-height:1.15;text-align:center}
+body[data-view="calendar"] #calendarView{order:3}
 body[data-view="calendar"] .intro h1,body[data-view="calendar"] .intro p{display:none!important}
 body[data-view="calendar"] #badge[hidden]{display:none!important}
 body[data-view="calendar"] #badge:not([hidden]){display:inline-block;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
@@ -557,7 +559,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.8";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.9";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
