@@ -402,6 +402,9 @@ dialog.tripdlg .dlg-body.rd-body{padding-bottom:96px}
 @media(max-width:700px){dialog.tripdlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}dialog.tripdlg .dlg-head{padding-top:calc(12px + env(safe-area-inset-top,0px))}}
 .pay-box{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 3px #0b254a14}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stat-grid div{background:#f4f7fb;border-radius:10px;padding:8px 10px}.stat-grid b{display:block;font-size:16px;color:#14233b}.stat-grid small{display:block;color:#667b96;font-size:12px;margin-top:2px}
+.cmp{display:grid;grid-template-columns:1.1fr .9fr .9fr auto;gap:6px;align-items:baseline;padding:8px 0;border-bottom:1px solid #e7eef8;font-size:14px}.cmp b{font-size:15px}.cmp .up{color:#1b7f3b}.cmp .dn{color:#b3261e}
+.rank{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eef2f7;font-size:14px}.rank b{color:#124b92;white-space:nowrap}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}.heat span{text-align:center;font-size:10px;color:#8b98a8}.heat i{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:6px;font-size:11px;font-style:normal;font-weight:750;color:#14233b;background:#e7eef8}.heat i.hot{color:#fff}
 .osm-map{position:relative;height:200px;border-radius:12px;overflow:hidden;background:#e7eef8}.osm-map img{position:absolute;width:256px;height:256px}.osm-map .pin{position:absolute;width:14px;height:14px;margin:-14px 0 0 -7px;background:#b3261e;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 3px #0004}.osm-attr{margin:6px 0 0;font-size:11px;color:#667b96}.osm-attr a{color:#124b92}
 .pay-box h3,.pay-h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#5a6b85}
 .pay-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef2f7;font-size:14px}
@@ -575,7 +578,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.19";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.20";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2454,6 +2457,39 @@ function monthFactsHTML(y,m){
  const cell=(k,v,s)=>`<div><small>${k}</small><b>${v}</b><small>${s||''}</small></div>`;
  return `<div class="pay-box"><h3>Měsíc v číslech</h3><div class="stat-grid">${cell('Odpracované dny',String(wd),'')}${cell('Průměr hodin / směna',wd?fmtH(avg)+' h':'–','')}${cell('Nejčastější místo',top(placeN)?esc(top(placeN).name):'–',top(placeN)?fmtH(top(placeN).h)+' h':'')}${cell('Nejčastější zákazník',top(custN)?esc(top(custN).name):'–',top(custN)?fmtH(top(custN).h)+' h':'')}${cell('Nejlepší den',best?dm(best[0]):'–',best?cash(best[1].all):'')}${cell('Směny',fmtH(r2(big))+' / '+fmtH(r2(small))+' h','nad 8 h / do 8 h')}${cell('Přesčas',fmtH(ot)+' h','')}${cell('Cesťák',cest+' '+pl(cest,'den','dny','dní'),'')}${cell('Ujeté kilometry',km.km==null?'cca –':'cca '+km.km+' km',km.how+' · není to km z cesťáku')}</div><p class="muted">Kilometry jsou vzdušná čára krát 1,3. Je to odhad, ne přesná vzdálenost.</p></div>`
 }
+function monthSnap(y,m,maxDay){let h=0,all=0;const days=new Set();for(const e of monthEntries(y,m)){if(maxDay&&+String(e.date||'').slice(8)>maxDay)continue;h+=num(e.totalHours);all+=calc(e).all;if(num(e.totalHours)>0)days.add(e.date)}return {h:r2(h),all:r2(all),days:days.size}}
+function pctArrow(cur,prev){if(!(prev>0))return '<b>–</b>';const p=Math.round((cur-prev)/prev*100);if(p>0)return `<b class="up">↑ ${p} %</b>`;if(p<0)return `<b class="dn">↓ ${Math.abs(p)} %</b>`;return '<b>0 %</b>'}
+function dayTotals(list){const by=new Map();for(const e of list){if(!e||!e.date)continue;if(!by.has(e.date))by.set(e.date,{h:0,all:0,work:0});const g=by.get(e.date),c=calc(e);g.h+=num(e.totalHours);g.all+=c.all;g.work+=c.work}return by}
+function monthMoreHTML(y,m){
+ const t=new Date(),isCur=y===t.getFullYear()&&m===t.getMonth(),dimN=new Date(y,m+1,0).getDate(),cut=isCur?t.getDate():dimN;
+ const pm=m?m-1:11,py=m?y:y-1,pdim=new Date(py,pm+1,0).getDate(),pcut=isCur?Math.min(cut,pdim):pdim;
+ const now=monthSnap(y,m,cut),prev=monthSnap(py,pm,pcut);
+ const row=(lab,a,b,kind)=>`<div class="cmp"><span>${lab}</span><b>${a}</b><b>${b}</b>${pctArrow(kind==='h'?now.h:kind==='d'?now.days:now.all,kind==='h'?prev.h:kind==='d'?prev.days:prev.all)}</div>`;
+ const cmp=`<div class="pay-box"><h3>Proti ${MONTHS[pm]} ${py}</h3><p class="muted">${isCur?`Ke ${cut}. dni, stejný úsek minulého měsíce.`:'Celé měsíce vedle sebe.'}</p><div class="cmp"><span></span><small>teď</small><small>minule</small><small></small></div>${row('Hodiny',fmtH(now.h)+' h',fmtH(prev.h)+' h','h')}${row('Výdělek',cash(now.all),cash(prev.all),'k')}${row('Dny',String(now.days),String(prev.days),'d')}</div>`;
+ const year=state.entries.filter(e=>e&&e.date&&+e.date.slice(0,4)===y);
+ const by=dayTotals(year);
+ let longD='',longH=0,bestD='',bestK=0;
+ for(const [d,g] of by){if(g.h>longH){longH=g.h;longD=d}if(g.all>bestK){bestK=g.all;bestD=d}}
+ const worked=[...by.entries()].filter(([,g])=>g.h>0).map(([d])=>d).sort();
+ let run=0,bestRun=0,prevD='';
+ for(const d of worked){run=prevD&&addDays(prevD,1)===d?run+1:1;if(run>bestRun)bestRun=run;prevD=d}
+ const rec=`<div class="pay-box"><h3>Rekordy ${y}</h3><div class="stat-grid"><div><small>Nejdelší směna</small><b>${longH?fmtH(r2(longH))+' h':'–'}</b><small>${longD?dm(longD):''}</small></div><div><small>Nejlepší den</small><b>${bestD?cash(bestK):'–'}</b><small>${bestD?dm(bestD):''}</small></div><div><small>Nejvíc dnů v řadě</small><b>${bestRun||'–'}</b><small>${bestRun?pl(bestRun,'den','dny','dní')+' s prací':''}</small></div></div></div>`;
+ const es=monthEntries(y,m);let pay=0,hrs=0;for(const e of es){pay+=calc(e).work;hrs+=num(e.totalHours)}
+ const rate=hrs>0?r2(pay/hrs):0;
+ const hour=`<div class="pay-box"><h3>Výdělek na hodinu</h3><b style="font-size:28px;color:#124b92">${hrs?cash(rate):'–'}</b><p class="muted">Průměr mzdy za odpracovanou hodinu v tomto měsíci, bez diet a náhrad.</p></div>`;
+ const bag=(keyFn,moneyFn)=>{const map=new Map();for(const e of es){const name=String(keyFn(e)||'').trim();if(!name)continue;const k=geoKey(name);if(!map.has(k))map.set(k,{name,h:0,k:0});const g=map.get(k);g.h+=num(e.totalHours);g.k+=moneyFn(e)}return [...map.values()].filter(g=>g.h>0||g.k>0).sort((a,b)=>b.h-a.h||b.k-a.k).slice(0,4)};
+ const custs=bag(e=>entryCustomer(e),e=>calc(e).work),places=bag(recordPlace,e=>calc(e).work);
+ const lines=rows=>rows.length?rows.map(g=>`<div class="rank"><span>${esc(g.name)}</span><b>${fmtH(r2(g.h))} h · ${cash(g.k)}</b></div>`).join(''):'<p class="muted">Zatím nic.</p>';
+ const board=`<div class="pay-box"><h3>Žebříček</h3><p class="muted">Hodiny a k nim výdělek. Místa jen z pole Místo.</p><p class="muted" style="margin-top:8px"><b>Zákazníci</b></p>${lines(custs)}<p class="muted" style="margin-top:10px"><b>Místa</b></p>${lines(places)}</div>`;
+ const first=new Date(y,m,1).getDay(),off=(first+6)%7,heads=['Po','Út','St','Čt','Pá','So','Ne'].map(x=>`<span>${x}</span>`).join('');
+ const dh=Array(dimN+1).fill(0);for(const e of es){const d=+String(e.date||'').slice(8);if(d)dh[d]+=num(e.totalHours)}
+ let cells='';for(let i=0;i<off;i++)cells+='<i></i>';
+ for(let d=1;d<=dimN;d++){const h=r2(dh[d]);const bg=!h?'#e7eef8':h<=4?'#c5daf5':h<=8?'#7eaddf':h<=10?'#3d7ab8':'#124b92';cells+=`<i class="${h>8?'hot':''}" style="background:${bg}" title="${d}. ${fmtH(h)} h">${d}</i>`}
+ const heat=`<div class="pay-box"><h3>Délka směn</h3><p class="muted">Světlejší kratší den, tmavší delší. Prázdný den je šedý.</p><div class="heat">${heads}${cells}</div></div>`;
+ const yearBars=Array.from({length:12},(_,i)=>{let v=0;for(const e of state.entries){if(!e||!e.date||+e.date.slice(0,4)!==y||+e.date.slice(5,7)!==i+1)continue;v+=calc(e).all}return {v:r2(v),label:MONTHS[i].slice(0,3)}});
+ const yearBox=`<div class="pay-box"><h3>Rok ${y}</h3><p class="muted">Výdělek po měsících, včetně diet a náhrad.</p>${svgMoneyBars(yearBars)}</div>`;
+ return cmp+rec+hour+board+heat+yearBox
+}
 function monthMapHTML(y,m){
  const places=monthPlaces(y,m),home=String((P()&&P().homePlace)||'').trim();
  const names=places.map(p=>p.name);if(home)names.push(home);try{geoWant(names)}catch(e){}
@@ -2484,7 +2520,7 @@ function renderPay(){
  <div class="pay-total"><small>Celkem od firmy</small><strong>${cash(s.allK)}</strong><em>výdělek ${cash(s.workK)} + diety a náhrady ${cash(s.allK-s.workK)}</em>
  <div class="pay-cmp">${MONTHS[pm][0].toUpperCase()+MONTHS[pm].slice(1)} ${py}: <b>${cash(ps.allK)}</b> · rozdíl <b class="${diff>=0?'up':'dn'}">${diffTxt}</b></div>
  <div style="display:flex;gap:14px;align-items:center"><button type="button" class="linkbtn" data-act="eyeT" style="padding:8px 0 0">${ui.hide?'◉ Zobrazit částky':'◉ Skrýt částky'}</button><button type="button" class="linkbtn" data-act="openPrint" style="padding:8px 0 0">Tisk</button></div></div></div>
- ${monthCurveHTML(Y,M)}${monthFactsHTML(Y,M)}
+ ${monthCurveHTML(Y,M)}${monthFactsHTML(Y,M)}${monthMoreHTML(Y,M)}
  ${payInsightsHTML(Y,M)}
  ${monthMapHTML(Y,M)}
  <div class="pay-box"><h3>Rozklad</h3>${row('Zákazník',s.jobH,rt.job,s.jobK)}${row('Alvian / Depo',s.alvH,rt.base,s.alvK)}${row('Dojíždění',s.comH,rt.base,s.comK)}${row('Příplatek přesčas <small class="ot-note">týden přes 40 h</small>',s.otH,rt.ot,s.otK)}${row('Příplatek víkend',s.wkH,rt.weekend,s.wkK)}${row('Příplatek svátek',0,null,s.holK)}${row('Dovolená',s.vacH,null,s.vacK)}${row('Sick day',s.sickH,sickNetRate(),s.sickK)}${row('Nemoc (DPN)',s.dpnH,null,s.dpnK)}${row('Stravné (diety)',0,null,s.dietK)}${row('Náhrady (jízdné, ubyt.)',0,null,s.costK)}
