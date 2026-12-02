@@ -563,7 +563,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.13";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.14";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -1471,7 +1471,8 @@ const dmy=d=>`${d.slice(8)}.${d.slice(5,7)}.${d.slice(0,4)}`,dmyy=d=>`${d.slice(
 const HOL_SHORT={'01-01':'Nový rok','05-01':'Svátek práce','05-08':'Den vítězství','07-05':'Cyril a Metoděj','07-06':'Mistr Jan Hus','09-28':'Den české státnosti','10-28':'Den vzniku Československa','11-17':'Den boje za svobodu a demokracii','12-24':'Štědrý den','12-25':'1. svátek vánoční','12-26':'2. svátek vánoční'};
 
 /* ---------- PRACOVNÍ VÝKAZ ---------- */
-function dochazkaData(){const es=monthEntries(Y,M),hol=holidays(Y),days=[];const n=new Date(Y,M+1,0).getDate();const tot={t:0,o:0,w:0,j:0,b:0,v:0,d:0,s:0,h:0};
+function workedDayCount(y,m){const seen=new Set();for(const e of monthEntries(y,m)){if(!e||!e.date||e.inProgress||e.freeDay||holidayName(e.date))continue;if(num(e.totalHours)>0||num(e.jobHours)>0||num(e.baseHours)>0)seen.add(e.date)}return seen.size}
+function dochazkaData(){const es=monthEntries(Y,M),hol=holidays(Y),days=[];const n=new Date(Y,M+1,0).getDate();const tot={t:0,o:0,w:0,j:0,b:0,v:0,d:0,s:0,h:0,days:0};
  for(let d=1;d<=31;d++){if(d>n){days.push(null);continue}const k=iso(Y,M,d),de=es.filter(e=>e.date===k&&!e.inProgress&&!e.freeDay),h=hol[k];
   const r={d,dow:DOW[new Date(Y,M,d).getDay()].toUpperCase()+(h?' - SV':''),hol:h,e:de.length>0};
   if(de.length){const s=de.map(e=>e.startTime).filter(Boolean).sort(),en=de.map(e=>e.endTime).filter(Boolean).sort();
@@ -1480,7 +1481,7 @@ function dochazkaData(){const es=monthEntries(Y,M),hol=holidays(Y),days=[];const
    r.note=(h&&r.total?'SVÁTEK: '+(HOL_SHORT[k.slice(5)]||h)+(notes.length?' - ':''):'')+[...notes,...extra].join(' · ');
    tot.t+=r.total;tot.o+=r.ot;tot.w+=sum('weekendHours');tot.j+=r.job;tot.b+=r.base;tot.v+=v;tot.d+=dc;tot.s+=sk;if(h)tot.h+=r.total}
   days.push(r)}
- return{days,tot}}
+ tot.days=workedDayCount(Y,M);return{days,tot}}
 function drawDochazka(doc){FS.k=1;FS.c=INK;const{days,tot}=dochazkaData(),p=P();
  pT(doc,'PRACOVNÍ VÝKAZ',105,13.4,{st:'bolditalic',sz:17,al:'center'});
  pT(doc,'Jméno a příjmení:',8.7,22.2,{sz:8.5});pT(doc,p.name||'',35.2,22.2,{sz:8.5});pL(doc,33.2,25.1,66.4,25.1,.2,GRID);
@@ -1496,7 +1497,7 @@ function drawDochazka(doc){FS.k=1;FS.c=INK;const{days,tot}=dochazkaData(),p=P();
   c(1,r.start);c(2,r.end);c(3,nf(r.lunch));c(4,nf(r.total));c(5,nf(r.ot));c(6,nf(r.job));c(7,nf(r.base));
   let s=r.note,sz=6;doc.setFont('LS','normal');doc.setFontSize(sz);while(s&&doc.getTextWidth(s)>X[9]-X[8]-1.5&&sz>4.2){sz-=.2;doc.setFontSize(sz)}pT(doc,s,X[8]+.8,cy,{sz})});
  const lrow=(lab,val,y,x0,x1)=>{pT(doc,lab,x0+1,y,{sz:8.5});pT(doc,val,x1-.6,y,{sz:8.5,st:'bold',al:'right'});pL(doc,x0,y+3.1,x1,y+3.1,.2,GRID)};
- lrow('Celkem hodin:',nf(tot.t),243.2,10.1,87.8);lrow('Hodiny přesčas:',nf(tot.o),249.0,10.1,87.8);lrow('Hodiny o víkendu:',nf(tot.w),254.9,10.1,87.8);
+ lrow('Celkem hodin:',nf(tot.t),243.2,10.1,87.8);lrow('Hodiny přesčas:',nf(tot.o),249.0,10.1,87.8);lrow('Hodiny o víkendu:',nf(tot.w),254.9,10.1,87.8);lrow('Odpracované dny:',String(tot.days||0),260.7,10.1,87.8);
  lrow('Hodiny zákazník:',nf(tot.j),243.2,104.6,198.8);lrow('Hodiny Alvian:',nf(tot.b),249.0,104.6,198.8);
  [['Dovolená:',tot.v],['Lékař:',tot.d],['Nemoc:',tot.s],['Svátek:',tot.h]].forEach(([l,v],i)=>{const y=256.8+i*3.9;pT(doc,l,108.1,y,{sz:8});doc.setFontSize(8);const w=doc.getTextWidth(l+' ');pT(doc,nf(v),108.1+w,y,{sz:8,st:'bold'});doc.setFont('LS','bold');const w2=doc.getTextWidth(nf(v)+' ');pT(doc,'h',108.1+w+w2,y,{sz:8})});
  const sig=(l,y,x1)=>{pT(doc,l,106,y,{sz:6.6,st:'bold'});pL(doc,x1,y+.4,198.5,y+.4,.2,GRID)};
@@ -2407,14 +2408,14 @@ function renderPay(){
  ${payInsightsHTML(Y,M)}
  <div class="pay-box"><h3>Rozklad</h3>${row('Zákazník',s.jobH,rt.job,s.jobK)}${row('Alvian / Depo',s.alvH,rt.base,s.alvK)}${row('Dojíždění',s.comH,rt.base,s.comK)}${row('Příplatek přesčas <small class="ot-note">týden přes 40 h</small>',s.otH,rt.ot,s.otK)}${row('Příplatek víkend',s.wkH,rt.weekend,s.wkK)}${row('Příplatek svátek',0,null,s.holK)}${row('Dovolená',s.vacH,null,s.vacK)}${row('Sick day',s.sickH,sickNetRate(),s.sickK)}${row('Nemoc (DPN)',s.dpnH,null,s.dpnK)}${row('Stravné (diety)',0,null,s.dietK)}${row('Náhrady (jízdné, ubyt.)',0,null,s.costK)}
  <div class="pay-row total"><span>Celkem</span><b>${cash(s.allK)}</b></div>
- <p class="muted" style="margin:8px 0 0">${fmtH(s.h)} h práce · ${s.days} ${pl(s.days,'směna','směny','směn')} · přesčas ${fmtH(s.otH)} h</p></div>
+ <p class="muted" style="margin:8px 0 0">${fmtH(s.h)} h práce · ${s.days} ${pl(s.days,'směna','směny','směn')} · přesčas ${fmtH(s.otH)} h</p><p class="muted" style="margin:4px 0 0"><b>Odpracované dny: ${workedDayCount(Y,M)}</b></p></div>
  <div class="pay-box pay-bal"><h3>Zůstatky ${b.year}</h3><div class="pay-bal-grid"><div><small>Dovolená</small><b>${fmtH(b.vac)} h</b><i>${fmtH(b.old)} stará · ${fmtH(b.nw)} nová</i></div><div><small>Sick days</small><b>${b.sick} ${pl(b.sick,'den','dny','dní')}</b><i>zbývá z ${b.sickAnnual}</i></div></div></div>
  ${typeof slipCmpHTML==='function'?slipCmpHTML(payslips().find(p=>p.period===`${Y}-${pad(M+1)}`))||'':''}<div class="pay-box"><h3>Po dnech</h3><div class="pay-days">${days}</div></div>
  <p class="muted" style="margin:8px 12px">Starší měsíce jsou níže.</p>`;
 }
 
 function renderHistory(){const ks=monthRange();const sums=ks.map(k=>summary(+k.slice(0,4),+k.slice(5)-1));const vs=sums.map(s=>ui.mode==='work'?s.work:s.all);const mx=Math.max(1,...vs);const cur=todayISO().slice(0,7);
- $('#history').innerHTML='<h3 class="pay-h3">Historie · měsíc vedle měsíce</h3>'+ks.map((k,i)=>{const s=sums[i],m=+k.slice(5)-1;return `<button class="history-card" data-month="${k}"><span>${MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)} ${k.slice(0,4)} ${k===cur?'· rozpracováno':''}</span><strong>${cash(vs[i])}</strong><p>${fmtH(s.h)} h práce · ${s.days} ${pl(s.days,'směna','směny','směn')} · přesčas ${fmtH(s.ot)} h</p><p>${ui.mode==='work'?'Bez diet a náhrad':'Včetně diet a náhrad'} · diety ${plainCash(s.diet)}</p><div class="history-meter"><i style="width:${ui.hide?0:vs[i]/mx*100}%"></i></div><p>Zobrazit měsíc →</p></button>`}).join('')}
+ $('#history').innerHTML='<h3 class="pay-h3">Historie · měsíc vedle měsíce</h3>'+ks.map((k,i)=>{const s=sums[i],m=+k.slice(5)-1;return `<button class="history-card" data-month="${k}"><span>${MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)} ${k.slice(0,4)} ${k===cur?'· rozpracováno':''}</span><strong>${cash(vs[i])}</strong><p>${fmtH(s.h)} h práce · Odpracované dny: ${workedDayCount(+k.slice(0,4),+k.slice(5)-1)} · přesčas ${fmtH(s.ot)} h</p><p>${ui.mode==='work'?'Bez diet a náhrad':'Včetně diet a náhrad'} · diety ${plainCash(s.diet)}</p><div class="history-meter"><i style="width:${ui.hide?0:vs[i]/mx*100}%"></i></div><p>Zobrazit měsíc →</p></button>`}).join('')}
 
 /* ---------- cestovní příkaz ---------- */
 /* Cesťák jen když ho sám vyplnil (místo/časy cesty). Prázdný den ani dojíždění ho nezaloží. */
@@ -2467,7 +2468,7 @@ function renderPrint(){
  $('#print').innerHTML=`<div class="print-screen"><div class="pay-nav nav-plain"><button type="button" data-act="payPrev" aria-label="Předchozí měsíc">‹</button><h2>${title}</h2><button type="button" data-act="payNext" aria-label="Další měsíc">›</button></div>
  <div class="ord-seg" role="tablist" aria-label="Co vytisknout" style="margin-top:14px">${seg('dochazka','Docházka')}${seg('cestak','Cesťák')}${seg('both','Obojí')}</div>
  <div class="print-actions"><button type="button" class="btn sec" data-act="printPreview">Náhled</button><button type="button" class="btn print-go" data-act="printGo">Tisk / PDF</button></div>
- <p class="muted">Na iPhonu se otevře sdílení. Jinak se PDF stáhne.</p>
+ <p class="muted">${printKind==='cestak'?'':'Odpracované dny: <b>'+workedDayCount(Y,M)+'</b>. '}Na iPhonu se otevře sdílení. Jinak se PDF stáhne.</p>
  <h3 style="margin:18px 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#124b92">Hlavička cesťáku</h3>
  <div class="grid"><div class="f"><label>Číslo příkazu</label><input data-to="orderNo" value="${esc(o.orderNo)}"></div><div class="f"><label>Záloha (Kč)</label><input data-to="advance" inputmode="decimal" value="${esc(o.advance)}"></div><div class="f"><label>Spolucestující</label><input data-to="companions" value="${esc(o.companions)}"></div><div class="f"><label>Počet příloh / dokladů</label><input data-to="receipts" inputmode="numeric" value="${esc(o.receipts)}"></div></div>
  <p class="muted">Tyhle údaje se tisknou na cestovní příkaz tohoto měsíce.</p></div>`;
