@@ -578,7 +578,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.20";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.21";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2435,15 +2435,6 @@ const geoFail=new Set();let geoQ=[],geoBusy=false;
 function geoWant(names){for(const name of names){const k=geoKey(name);if(!k||geoFail.has(k)||geoQ.includes(name))continue;const c=geoBook()[k];if(c&&(c.ok||c.miss))continue;geoQ.push(name)}geoPump()}
 function geoPump(){if(geoBusy||!geoQ.length)return;geoBusy=true;const name=geoQ.shift(),k=geoKey(name);const ctrl=typeof AbortController==='function'?new AbortController():null;const timer=ctrl?setTimeout(()=>ctrl.abort(),8000):0;
  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cz&q='+encodeURIComponent(name),{headers:{Accept:'application/json'},signal:ctrl&&ctrl.signal}).then(r=>r.ok?r.json():[]).then(arr=>{const hit=arr&&arr[0];if(hit&&isFinite(+hit.lat)&&isFinite(+hit.lon))geoPut(k,{ok:1,lat:+hit.lat,lon:+hit.lon});else geoPut(k,{miss:1})}).catch(()=>{geoFail.add(k)}).then(()=>{clearTimeout(timer);geoBusy=false;if(geoQ.length)setTimeout(geoPump,1100);else if(typeof view!=='undefined'&&view==='charts'){try{renderPay()}catch(e){}}})}
-function havKm(a,b){const R=6371,p=Math.PI/180,dLa=(b.lat-a.lat)*p,dLo=(b.lon-a.lon)*p,s=Math.sin(dLa/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(s)))}
-function approxTripKm(y,m){
- const book=geoBook(),homeName=String((P()&&P().homePlace)||'').trim(),home=homeName?book[geoKey(homeName)]:null,seq=[],seen=new Set();
- for(const e of monthEntries(y,m)){if(!e||seen.has(e.date)||!(num(e.totalHours)>0))continue;const name=recordPlace(e);if(!name)continue;seen.add(e.date);const g=book[geoKey(name)];if(g&&g.ok)seq.push(g)}
- if(homeName&&!(home&&home.ok))return {km:null,how:'z domova'};
- let km=0;const f=1.3;
- if(home&&home.ok){for(const p of seq)km+=2*havKm(home,p)*f}else{for(let i=1;i<seq.length;i++)km+=havKm(seq[i-1],seq[i])*f}
- return {km:seq.length?Math.round(km):null,how:home&&home.ok?'tam a zpět z domova':'mezi po sobě jdoucími místy'}
-}
 function monthFactsHTML(y,m){
  const es=monthEntries(y,m),wd=workedDayCount(y,m),sumH=r2(es.reduce((t,e)=>t+num(e.totalHours),0)),avg=wd?r2(sumH/wd):0;
  const placeN=new Map(),custN=new Map(),byDay=new Map();
@@ -2453,9 +2444,9 @@ function monthFactsHTML(y,m){
  const top=(map)=>[...map.values()].sort((a,b)=>b.h-a.h)[0];
  const best=[...byDay.entries()].filter(([,g])=>g.h>0).sort((a,b)=>b[1].all-a[1].all)[0];
  const cest=new Set(es.filter(e=>typeof travelClaim==='function'&&travelClaim(e)).map(e=>e.date)).size;
- const km=approxTripKm(y,m),ot=summary(y,m).ot;
+ const ot=summary(y,m).ot;
  const cell=(k,v,s)=>`<div><small>${k}</small><b>${v}</b><small>${s||''}</small></div>`;
- return `<div class="pay-box"><h3>Měsíc v číslech</h3><div class="stat-grid">${cell('Odpracované dny',String(wd),'')}${cell('Průměr hodin / směna',wd?fmtH(avg)+' h':'–','')}${cell('Nejčastější místo',top(placeN)?esc(top(placeN).name):'–',top(placeN)?fmtH(top(placeN).h)+' h':'')}${cell('Nejčastější zákazník',top(custN)?esc(top(custN).name):'–',top(custN)?fmtH(top(custN).h)+' h':'')}${cell('Nejlepší den',best?dm(best[0]):'–',best?cash(best[1].all):'')}${cell('Směny',fmtH(r2(big))+' / '+fmtH(r2(small))+' h','nad 8 h / do 8 h')}${cell('Přesčas',fmtH(ot)+' h','')}${cell('Cesťák',cest+' '+pl(cest,'den','dny','dní'),'')}${cell('Ujeté kilometry',km.km==null?'cca –':'cca '+km.km+' km',km.how+' · není to km z cesťáku')}</div><p class="muted">Kilometry jsou vzdušná čára krát 1,3. Je to odhad, ne přesná vzdálenost.</p></div>`
+ return `<div class="pay-box"><h3>Měsíc v číslech</h3><div class="stat-grid">${cell('Odpracované dny',String(wd),'')}${cell('Průměr hodin / směna',wd?fmtH(avg)+' h':'–','')}${cell('Nejčastější místo',top(placeN)?esc(top(placeN).name):'–',top(placeN)?fmtH(top(placeN).h)+' h':'')}${cell('Nejčastější zákazník',top(custN)?esc(top(custN).name):'–',top(custN)?fmtH(top(custN).h)+' h':'')}${cell('Nejlepší den',best?dm(best[0]):'–',best?cash(best[1].all):'')}${cell('Směny',fmtH(r2(big))+' / '+fmtH(r2(small))+' h','nad 8 h / do 8 h')}${cell('Přesčas',fmtH(ot)+' h','')}${cell('Cesťák',cest+' '+pl(cest,'den','dny','dní'),'')}</div></div>`
 }
 function monthSnap(y,m,maxDay){let h=0,all=0;const days=new Set();for(const e of monthEntries(y,m)){if(maxDay&&+String(e.date||'').slice(8)>maxDay)continue;h+=num(e.totalHours);all+=calc(e).all;if(num(e.totalHours)>0)days.add(e.date)}return {h:r2(h),all:r2(all),days:days.size}}
 function pctArrow(cur,prev){if(!(prev>0))return '<b>–</b>';const p=Math.round((cur-prev)/prev*100);if(p>0)return `<b class="up">↑ ${p} %</b>`;if(p<0)return `<b class="dn">↓ ${Math.abs(p)} %</b>`;return '<b>0 %</b>'}
