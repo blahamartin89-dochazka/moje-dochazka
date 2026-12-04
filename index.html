@@ -409,7 +409,7 @@ dialog.tripdlg .dlg-body.rd-body{padding-bottom:96px}
 .ov-note{color:#14233b}
 @media(max-width:700px){dialog.tripdlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}dialog.tripdlg .dlg-head{padding-top:calc(12px + env(safe-area-inset-top,0px))}}
 .pay-box{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 3px #0b254a14}
-.earn-chart h3{margin:0 0 4px;font-size:18px;color:#14233b}.earn-chart .muted{margin:0 0 8px}.earn-chart svg{width:100%;height:auto;display:block;touch-action:manipulation}.earn-chart [data-act]{cursor:pointer}.earn-note{margin:10px 0 0;font-size:15px;font-weight:750;color:#124b92;line-height:1.35}
+.earn-chart{position:relative}.earn-chart h3{margin:0 0 2px;font-size:16px;color:#5a7190;font-weight:700}.earn-mo{font-size:14px;font-weight:700;color:#5a7190}.earn-sum{font-size:34px;font-weight:800;letter-spacing:-.7px;color:#14233b;line-height:1.05;margin:2px 0}.earn-chg{font-size:16px;font-weight:750;min-height:1.2em}.earn-chg.up{color:#1c8c4e}.earn-chg.dn{color:#d23b2f}.earn-chart svg{width:100%;height:auto;display:block;touch-action:none}.earn-tip{position:absolute;z-index:2;transform:translate(-50%,0);background:#14233b;color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:750;pointer-events:none;white-space:nowrap}.earn-tip b{display:block;font-size:12px;font-weight:650;opacity:.8}.earn-tip[hidden]{display:none}.earn-note{margin:8px 0 0;font-size:15px;font-weight:750;color:#124b92;line-height:1.35}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stat-grid div{background:#f4f7fb;border-radius:10px;padding:8px 10px}.stat-grid b{display:block;font-size:16px;color:#14233b}.stat-grid small{display:block;color:#667b96;font-size:12px;margin-top:2px}
 .cmp{display:grid;grid-template-columns:1.1fr .9fr .9fr auto;gap:6px;align-items:baseline;padding:8px 0;border-bottom:1px solid #e7eef8;font-size:14px}.cmp b{font-size:15px}.cmp .up{color:#1b7f3b}.cmp .dn{color:#b3261e}
 .rank{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eef2f7;font-size:14px}.rank b{color:#124b92;white-space:nowrap}
@@ -588,7 +588,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.39";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.40";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2565,6 +2565,17 @@ function paintOsm(){const el=$('#osmMap');if(!el)return;let pts=[];try{pts=JSON.
  el.innerHTML=html;el.querySelectorAll('img').forEach(img=>{img.addEventListener('error',()=>{img.dataset.bad='1';img.remove();if(!el.querySelector('img')&&!el.querySelector('.osm-off')){const p=document.createElement('p');p.className='muted osm-off';p.style.padding='12px';p.textContent='Mapa se nenačetla. Místa jsou vypsaná pod ní.';el.appendChild(p)}})})}
 function payInsightsHTML(y,m){const s=summary(y,m),months=lastNMonths(y,m,12),bars=months.map(x=>({v:summary(x.y,x.m).all,label:MONTHS[x.m].slice(0,3)})),weeks=monthWeeks(y,m);const t=new Date(),isCur=y===t.getFullYear()&&m===t.getMonth(),dimN=new Date(y,m+1,0).getDate(),cut=isCur?t.getDate():dimN,pm=m?m-1:11,py=m?y:y-1,cutP=Math.min(cut,new Date(py,pm+1,0).getDate(),dimN),nowS=monthSlice(y,m,cutP),prevS=monthSlice(py,pm,cutP),diff=r2(nowS.all-prevS.all),elapsed=cut,est=isCur&&elapsed?r2(monthSlice(y,m,elapsed).all/elapsed*dimN):s.all,avgK=s.days?s.all/s.days:0,avgH=s.days?s.h/s.days:0,topsC=topHours(y,m,e=>entryCustomer(e)),topsP=topHours(y,m,e=>entryPlace(e)||e.place);const list=(rows)=>rows.map(([n,h])=>`<div class="pay-row"><span>${esc(n)}</span><b>${fmtH(h)} h</b></div>`).join('')||'<small>Zatím nic</small>';return `<div class="ins"><article class="wide"><h3>Výdělek · 12 měsíců</h3><p class="muted">Jako „${MONTHS[m][0].toUpperCase()+MONTHS[m].slice(1)} zatím“: <b>${cash(s.all)}</b> · ${fmtH(s.h)} h</p>${svgMoneyBars(bars)}</article><article class="wide"><h3>Hodiny po týdnech</h3><p class="muted"><span style="color:#124b92">●</span> zákazník · <span style="color:#2e9e5b">●</span> Alvian</p>${svgHourWeeks(weeks)}</article><article><h3>Ke ${cutP}. dni</h3><b class="${diff<0?'dn':'up'}">${cashSigned(diff)}</b><small>${MONTHS[m].slice(0,3)} ${cash(nowS.all)} · ${MONTHS[pm].slice(0,3)} ${cash(prevS.all)}</small></article><article><h3>${isCur?'Odhad měsíce':'Celkem'}</h3><b>${cash(est)}</b><small>${isCur?elapsed+' z '+dimN+' dní':'uzavřený měsíc'}</small></article><article><h3>Průměr / den</h3><b>${cash(avgK)}</b><small>${fmtH(avgH)} h · ${s.days} ${pl(s.days,'den','dny','dní')}</small></article>${gapWarnHTML()?`<article class="wide"><h3>K doplnění</h3>${gapWarnHTML()}</article>`:''}<article><h3>Zákazníci</h3>${list(topsC)}</article><article><h3>Místa</h3>${list(topsP)}</article></div>`}
 const MONTH_SHORT=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+function earnCurve(pts){
+ if(pts.length<2)return '';
+ const n=pts.length,dx=[],s=[],m=new Array(n);
+ for(let i=0;i<n-1;i++){dx[i]=pts[i+1].x-pts[i].x;s[i]=dx[i]? (pts[i+1].y-pts[i].y)/dx[i]:0}
+ m[0]=s[0];m[n-1]=s[n-2];
+ for(let i=1;i<n-1;i++)m[i]=s[i-1]*s[i]<=0?0:(s[i-1]+s[i])/2;
+ for(let i=0;i<n-1;i++){if(Math.abs(s[i])<1e-9){m[i]=m[i+1]=0;continue}const a=m[i]/s[i],b=m[i+1]/s[i],h=a*a+b*b;if(h>9){const t=3/Math.sqrt(h);m[i]=t*a*s[i];m[i+1]=t*b*s[i]}}
+ let d=`M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+ for(let i=0;i<n-1;i++){const c1x=pts[i].x+dx[i]/3,c1y=pts[i].y+m[i]*dx[i]/3,c2x=pts[i+1].x-dx[i]/3,c2y=pts[i+1].y-m[i+1]*dx[i]/3;d+=`C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i+1].x.toFixed(1)},${pts[i+1].y.toFixed(1)}`}
+ return d;
+}
 function earnChartHTML(){
  const hoursOnly=!hourlyReady();
  const now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
@@ -2575,29 +2586,55 @@ function earnChartHTML(){
  const rows=keys.map(k=>{const y=+k.slice(0,4),m=+k.slice(5)-1,s=summary(y,m);return {y,m,k,v:hoursOnly?s.h:s.all,cur:y===cy&&m===cm,on:y===Y&&m===M}});
  const done=rows.filter(r=>!r.cur);
  const avg=done.length?done.reduce((t,r)=>t+r.v,0)/done.length:0;
- const max=Math.max(1,...rows.map(r=>r.v),avg||0);
- const W=360,H=196,padL=6,padR=6,top=26,bot=34,n=rows.length,slot=(W-padL-padR)/n,bw=Math.max(8,Math.min(26,slot*0.62));
- const yOf=v=>top+(1-Math.max(0,v)/max)*(H-top-bot);
+ const vals=rows.map(r=>r.v).concat(avg? [avg]:[]);
+ const lo=Math.min(...vals),hi=Math.max(...vals),span=(hi-lo)||Math.max(Math.abs(hi)*0.25,1);
+ const minV=Math.max(0,lo-span*0.35),maxV=hi+span*0.45;
+ const W=360,H=210,padL=16,padR=16,top=18,bot=36;
+ const xOf=i=>rows.length<2?W/2:padL+i*(W-padL-padR)/(rows.length-1);
+ const yOf=v=>top+(1-(Math.max(minV,v)-minV)/Math.max(0.001,maxV-minV))*(H-top-bot);
+ const baseY=yOf(minV);
+ const plot=rows.map((r,i)=>({x:xOf(i),y:yOf(r.v)}));
+ const lastCur=rows.length&&rows[rows.length-1].cur;
+ const solid=lastCur?plot.slice(0,-1):plot;
+ const fin=rows.filter(r=>!r.cur),lastF=fin[fin.length-1],prevF=fin.length>1?fin[fin.length-2]:null;
+ const up=!lastF||!prevF||lastF.v>=prevF.v;
+ const color=lastF? (up?'#1c8c4e':'#d23b2f') : '#5a7190';
+ const lineD=earnCurve(solid.length?solid:plot.slice(0,1));
+ const area=solid.length>1?lineD+`L${solid[solid.length-1].x.toFixed(1)},${baseY.toFixed(1)} L${solid[0].x.toFixed(1)},${baseY.toFixed(1)} Z`:'';
+ const dash=lastCur&&solid.length?`M${solid[solid.length-1].x.toFixed(1)},${solid[solid.length-1].y.toFixed(1)} L${plot[plot.length-1].x.toFixed(1)},${plot[plot.length-1].y.toFixed(1)}`:'';
  const avgY=done.length?yOf(avg):null;
- const bars=rows.map((r,i)=>{
-  const bh=r.v>0?Math.max(4,(r.v/max)*(H-top-bot)):0,x=padL+i*slot+(slot-bw)/2,y=H-bot-bh;
-  const fill=r.on&&r.cur?'url(#earnHatchOn)':r.on?'#124b92':r.cur?'url(#earnHatch)':'#9ec3ee';
-  const yr=!ui.hide&&(i===0||rows[i-1].y!==r.y)?`<text x="${(x+bw/2).toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="9" fill="#8aa0b8" pointer-events="none">${String(r.y).slice(2)}</text>`:'';
-  const tag=r.cur?`<text x="${(x+bw/2).toFixed(1)}" y="${Math.max(12,y-5)}" text-anchor="middle" font-size="9" fill="#5d7594" pointer-events="none">zatím</text>`:'';
-  return `<g><rect x="${(padL+i*slot).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H}" fill="transparent" data-act="earnBar" data-ym="${r.k}" aria-label="${MONTHS[r.m]} ${r.y}"></rect><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" pointer-events="none"></rect>${tag}<text x="${(x+bw/2).toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="11" font-weight="${r.on?700:550}" fill="${r.on?'#124b92':'#5a7190'}" pointer-events="none">${MONTH_SHORT[r.m]}</text>${yr}</g>`;
- }).join('');
- const line=avgY==null?'':`<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W-padR}" y2="${avgY.toFixed(1)}" stroke="#8aa4c2" stroke-dasharray="3 3" stroke-width="1.5" pointer-events="none"/>`;
- const selRow=rows.find(r=>r.on);
+ const avgLine=avgY==null?'':`<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W-padR}" y2="${avgY.toFixed(1)}" stroke="#8aa4c2" stroke-dasharray="3 3" stroke-width="1.4"/>`;
+ const dots=plot.map((p,i)=>{const r=rows[i];const big=r.on?5.5:3.6;return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${big}" fill="${r.cur?'#fff':color}" stroke="${color}" stroke-width="${r.on?2.4:1.6}"/>`}).join('');
+ const tags=rows.map((r,i)=>{const p=plot[i];const yr=!ui.hide&&(i===0||rows[i-1].y!==r.y)?`<text x="${p.x.toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="9" fill="#8aa0b8">${String(r.y).slice(2)}</text>`:'';const zatim=r.cur?`<text x="${p.x.toFixed(1)}" y="${Math.max(12,p.y-10)}" text-anchor="middle" font-size="10" fill="${color}">zatím</text>`:'';return `<text x="${p.x.toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="11" font-weight="${r.on?700:500}" fill="${r.on?color:'#5a7190'}">${MONTH_SHORT[r.m]}</text>${yr}${zatim}`}).join('');
+ const money=v=>hoursOnly?fmtH(v)+' h':plainCash(v);
+ const chgOf=(row,prev)=>{if(!prev)return {t:'',cls:''};const d=row.v-prev.v;if(Math.abs(d)<0.05)return {t:'beze změny',cls:''};const pct=prev.v?Math.round(d/Math.abs(prev.v)*100):null;const arrow=d>0?'▲':'▼';const body=money(Math.abs(d))+(pct==null?'':` · ${Math.abs(pct)} %`);return {t:arrow+' '+body,cls:d>0?'up':'dn'}};
+ const sel=rows.find(r=>r.on)||rows[rows.length-1];
+ const selPrev=sel?rows[rows.indexOf(sel)-1]:null;
+ const head=chgOf(sel,selPrev);
+ const sumTxt=ui.hide?(MONTHS[sel.m][0].toUpperCase()+MONTHS[sel.m].slice(1)+(sel.cur?' zatím':'')):money(sel.v);
+ const mo=MONTHS[sel.m][0].toUpperCase()+MONTHS[sel.m].slice(1)+' '+sel.y+(sel.cur?' · zatím':'');
  let note='';
- if(!ui.hide&&selRow&&done.length&&avg>0){
-  const pct=Math.round((selRow.v-avg)/avg*100),name=MONTHS[selRow.m][0].toUpperCase()+MONTHS[selRow.m].slice(1);
-  const cmp=pct>0?`o ${pct} % nad průměrem`:pct<0?`o ${Math.abs(pct)} % pod průměrem`:'na průměru';
-  const val=hoursOnly?fmtH(selRow.v)+' h':plainCash(selRow.v);
-  note=`${name}${selRow.cur?' zatím':''}: ${val}, ${cmp}.`;
- }
+ if(!ui.hide&&sel&&done.length&&avg>0){const pct=Math.round((sel.v-avg)/avg*100),name=MONTHS[sel.m][0].toUpperCase()+MONTHS[sel.m].slice(1);const cmp=pct>0?`o ${pct} % nad průměrem`:pct<0?`o ${Math.abs(pct)} % pod průměrem`:'na průměru';note=`${name}${sel.cur?' zatím':''}: ${cmp}.`}
+ const pts=rows.map((r,i)=>{const prev=i?rows[i-1]:null,c=chgOf(r,prev);return {x:+plot[i].x.toFixed(1),y:+plot[i].y.toFixed(1),yM:r.y,mI:r.m,cur:r.cur?1:0,label:MONTHS[r.m][0].toUpperCase()+MONTHS[r.m].slice(1)+(r.cur?' zatím':''),text:ui.hide?'':money(r.v),sum:ui.hide?(MONTHS[r.m][0].toUpperCase()+MONTHS[r.m].slice(1)+(r.cur?' zatím':'')):money(r.v),chg:ui.hide?'':c.t,cls:c.cls}});
  const title=hoursOnly?'Hodiny po měsících':'Výdělky po měsících';
- const sub=hoursOnly?'Bez sazeb se částky nepočítají, graf ukazuje hodiny.':'Celkem od firmy, stejně jako součet měsíce. Bez odhadu.';
- return `<div class="pay-box earn-chart"><h3>${title}</h3><p class="muted">${sub}</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><defs><pattern id="earnHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="6" height="6" fill="#d7e6f8"/><line x1="0" y1="0" x2="0" y2="6" stroke="#b7d0ee" stroke-width="2.2"/></pattern><pattern id="earnHatchOn" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="6" height="6" fill="#124b92"/><line x1="0" y1="0" x2="0" y2="6" stroke="#3d7ab8" stroke-width="2.2"/></pattern></defs>${line}${bars}</svg>${note?`<p class="earn-note">${esc(note)}</p>`:''}</div>`;
+ return `<div class="pay-box earn-chart" data-sum="${esc(sumTxt)}" data-chg="${esc(ui.hide?'':head.t)}" data-cls="${head.cls}"><div class="earn-mo">${esc(ui.hide?sumTxt:mo)}</div><div class="earn-sum">${ui.hide?'':esc(sumTxt)}</div><div class="earn-chg ${head.cls}">${ui.hide?'':esc(head.t)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><defs><linearGradient id="earnFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity="0.30"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${avgLine}${area?`<path d="${area}" fill="url(#earnFill)"/>`:''}${lineD?`<path d="${lineD}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`:''}${dash?`<path d="${dash}" fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round"/>`:''}${dots}${tags}<line id="earnRule" x1="0" y1="${top}" x2="0" y2="${H-bot}" stroke="#14233b" stroke-width="1.2" visibility="hidden"/><circle class="earn-hot" r="6.5" fill="${color}" stroke="#fff" stroke-width="2" visibility="hidden"/></svg><div class="earn-tip" hidden><b></b><span></span></div><textarea class="earn-pts" hidden>${esc(JSON.stringify(pts))}</textarea>${note?`<p class="earn-note">${esc(note)}</p>`:''}</div>`;
+}
+function earnChartBind(){
+ const root=document.querySelector('.earn-chart');if(!root)return;
+ const svg=root.querySelector('svg'),tip=root.querySelector('.earn-tip'),rule=svg.querySelector('#earnRule'),hot=svg.querySelector('.earn-hot');
+ let pts=[];try{pts=JSON.parse(root.querySelector('.earn-pts').value||'[]')}catch(e){pts=[]}
+ if(!pts.length)return;
+ const sumEl=root.querySelector('.earn-sum'),chgEl=root.querySelector('.earn-chg');
+ const home={sum:sumEl?sumEl.textContent:'',chg:chgEl?chgEl.textContent:'',cls:chgEl?chgEl.className:''};
+ const nearest=ev=>{const box=svg.getBoundingClientRect(),x=(ev.clientX-box.left)/Math.max(1,box.width)*360;let i=0,best=1e9;pts.forEach((p,k)=>{const d=Math.abs(p.x-x);if(d<best){best=d;i=k}});return pts[i]};
+ const show=p=>{rule.setAttribute('x1',p.x);rule.setAttribute('x2',p.x);rule.setAttribute('visibility','visible');hot.setAttribute('cx',p.x);hot.setAttribute('cy',p.y);hot.setAttribute('visibility','visible');tip.hidden=false;tip.querySelector('b').textContent=p.label;tip.querySelector('span').textContent=p.text||'';tip.querySelector('span').hidden=!p.text;const box=svg.getBoundingClientRect();tip.style.left=Math.max(56,Math.min(box.width-56,p.x/360*box.width))+'px';tip.style.top='46px';if(sumEl)sumEl.textContent=p.sum||'';if(chgEl){chgEl.textContent=p.chg||'';chgEl.className='earn-chg '+(p.cls||'')}};
+ const hide=()=>{rule.setAttribute('visibility','hidden');hot.setAttribute('visibility','hidden');tip.hidden=true;if(sumEl)sumEl.textContent=home.sum;if(chgEl){chgEl.textContent=home.chg;chgEl.className=home.cls}};
+ let pid=null;
+ svg.addEventListener('pointerdown',ev=>{pid=ev.pointerId;try{svg.setPointerCapture(pid)}catch(e){}show(nearest(ev))});
+ svg.addEventListener('pointermove',ev=>{if(pid!=null||ev.pointerType==='mouse')show(nearest(ev))});
+ svg.addEventListener('pointerup',ev=>{const p=nearest(ev);pid=null;if(p.yM===Y&&p.mI===M){hide();return}Y=p.yM;M=p.mI;sel=Math.min(Math.max(sel||1,1),dim());render();const box=document.querySelector('.earn-chart');if(box)box.scrollIntoView({block:'nearest'})});
+ svg.addEventListener('pointercancel',()=>{pid=null;hide()});
+ svg.addEventListener('pointerleave',()=>{if(pid==null)hide()});
 }
 function renderPay(){
  const s=monthPayParts(Y,M),rt=R(),pm=M?M-1:11,py=M?Y:Y-1,ps=monthPayParts(py,pm),b=balances(),title=MONTHS[M][0].toUpperCase()+MONTHS[M].slice(1)+' '+Y;
@@ -2620,6 +2657,7 @@ function renderPay(){
  ${typeof slipCmpHTML==='function'?slipCmpHTML(payslips().find(p=>p.period===`${Y}-${pad(M+1)}`))||'':''}<div class="pay-box"><h3>Po dnech</h3><div class="pay-days">${days}</div></div>
  <p class="muted" style="margin:8px 12px">Starší měsíce jsou níže.</p>`;
  try{paintOsm()}catch(e){}
+ try{earnChartBind()}catch(e){}
 }
 
 function renderHistory(){const ks=monthRange();const sums=ks.map(k=>summary(+k.slice(0,4),+k.slice(5)-1));const vs=sums.map(s=>ui.mode==='work'?s.work:s.all);const mx=Math.max(1,...vs);const cur=todayISO().slice(0,7);
@@ -3194,8 +3232,7 @@ document.addEventListener('click',ev=>{
   if(act==='openPrint'){view='print';render();window.scrollTo(0,0);return}
   if(act==='goSetup'){ev.stopPropagation();return goSetup()}
   if(act==='ordTab'){ordersTab=a.dataset.tab==='dochazka'?'dochazka':'cestak';renderOrders();return}
-  if(act==='earnBar'){const ym=a.dataset.ym||'';if(!/^\d{4}-\d{2}$/.test(ym))return;Y=+ym.slice(0,4);M=+ym.slice(5)-1;sel=Math.min(Math.max(sel||1,1),dim());render();const box=document.querySelector('.earn-chart');if(box)box.scrollIntoView({block:'nearest'});return}
- if(act==='payPrev'){go(-1);return}
+  if(act==='payPrev'){go(-1);return}
   if(act==='payNext'){go(1);return}
   if(act==='dochPdf'){view='print';render();window.scrollTo(0,0);return}
   if(act==='goDay'){if(view!=='calendar')return openDayDetail(a.dataset.date);const d=parseISO(a.dataset.date);Y=d.getFullYear();M=d.getMonth();sel=d.getDate();render();return}
