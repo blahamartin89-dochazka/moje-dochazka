@@ -580,7 +580,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.33";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.34";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2107,11 +2107,12 @@ document.addEventListener('focusout',ev=>{const el=ev.target;if(!(el&&el.type===
 document.addEventListener('focusout',ev=>{const el=ev.target;if(el&&el.type==='time'&&el.dataset&&el.dataset.stampEdit)onWorkClock(el)},true);
 document.addEventListener('focusout',ev=>{const el=ev.target;if(!isPlaceField(el))return;const raw=el.value;const quick=canonPlace(raw);if(quick&&el.value!==quick){el.value=quick;el.dispatchEvent(new Event('input',{bubbles:true}));syncRqChips()}fetchOfficialPlace(raw).then(name=>{if(!name||!el.isConnected)return;if(foldPlace(el.value)!==foldPlace(raw)&&foldPlace(el.value)!==foldPlace(quick))return;if(el.value===name)return;el.value=name;el.dispatchEvent(new Event('input',{bubbles:true}));syncRqChips()})},true);
 document.addEventListener('cancel',ev=>{if(!(ev.target&&ev.target.id==='dlg'&&$('#rd_in')&&(rdHasUnsavedPhoto()||rdDirty())))return;ev.preventDefault();const cur=rdRead();if(cur.start&&!cur.end){const x=document.querySelector('#dlg [data-act="close"]');if(x)x.click();return}if(confirm('Změny nejsou uložené. Zavřít a zahodit?')){discardDayDraft();ev.target.close()}},true);
+var newsWait=false;
 document.addEventListener('close',ev=>{
  if(ev.target.id!=='dlg')return;
  /* Kamera na iPhonu dialog často zavře sama. Parkování kvůli ořezu taky. Formulář necháme. */
  if(ev.target.dataset.parked||ev.target.dataset.picking)return;
- const keep=ev.target.dataset.keepScroll;delete ev.target.dataset.keepScroll;ev.target.classList.remove('qdlg');ev.target.classList.remove('tripdlg');qs=null;rd=null;leavePlan=null;if(keep!==undefined&&keep!==''){const n=+keep;requestAnimationFrame(()=>window.scrollTo(0,n))}
+ const keep=ev.target.dataset.keepScroll;delete ev.target.dataset.keepScroll;ev.target.classList.remove('qdlg');ev.target.classList.remove('tripdlg');ev.target.classList.remove('news-dlg');qs=null;rd=null;leavePlan=null;if(keep!==undefined&&keep!==''){const n=+keep;requestAnimationFrame(()=>window.scrollTo(0,n))}if(newsWait)setTimeout(()=>{try{maybeNews()}catch(e){}},0)
 },true);
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -3250,14 +3251,18 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__
 const loaded=loadData();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(APPF.onboarding&&!(state.profile&&String(state.profile.name||'').trim())&&view==='dnes')view='settings';if(migratePlaces())saveData(false);if(typeof absorbCranes==='function')absorbCranes();polishStoredPlaces();syncSoundFromProfile();initialMonth();render();
 /* Nejnovější zpráva je první. Martin doplní texty. Prázdné pole = nikomu se okno neukáže. */
 const NEWS=[{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
-function newsStore(){try{const raw=localStorage.getItem(lsp('newsSeen'));if(raw===null)return null;const a=JSON.parse(raw);return Array.isArray(a)?a:[]}catch(e){return []}}
-function newsMark(ids){const set=new Set(newsStore()||[]);for(const id of ids||[])if(id)set.add(String(id));try{localStorage.setItem(lsp('newsSeen'),JSON.stringify([...set]))}catch(e){}}
+function newsStore(){try{const raw=localStorage.getItem(lsp('newsSeen2'));if(raw===null)return null;const a=JSON.parse(raw);return Array.isArray(a)?a:[]}catch(e){return []}}
+function newsMark(ids){const set=new Set(newsStore()||[]);for(const id of ids||[])if(id)set.add(String(id));try{localStorage.setItem(lsp('newsSeen2'),JSON.stringify([...set]))}catch(e){}}
 function newsSorted(){return NEWS.filter(n=>n&&n.id).slice().sort((a,b)=>String(b.id).localeCompare(String(a.id)))}
 function newsDate(n){const m=String((n&&(n.date||n.id))||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[3]}. ${+m[2]}. ${m[1]}`:''}
 function openNews(items){const list=(items||[]).filter(n=>n&&n.id).slice(0,10);$('#dlg').classList.remove('qdlg');$('#dlg').classList.remove('tripdlg');$('#dlg').classList.add('news-dlg');const body=list.length?list.map(n=>{const when=newsDate(n);return `<div class="news-item">${when||n.title?`<small>${esc([when,n.title&&n.title!=='Co je nového'?n.title:''].filter(Boolean).join(' · '))}</small>`:''}${(n.lines||[]).slice(0,4).map(line=>`<p>${esc(line)}</p>`).join('')}</div>`}).join(''):'<p>Zatím žádné novinky.</p>';$('#dlg').innerHTML=`<div class="dlg-head"><h2>Co je nového</h2></div><div class="dlg-body">${body}</div><div class="dlg-foot"><button type="button" class="btn" data-act="newsOk" data-ids="${esc(list.map(n=>n.id).join(','))}">Rozumím</button></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
 function showNewsArchive(){openNews(newsSorted())}
-function maybeNews(){if(!NEWS.length||($('#dlg')&&$('#dlg').open))return;const seen=newsStore();const empty=!(state.entries&&state.entries.length)&&!(state.profile&&String(state.profile.name||'').trim());if(seen===null&&empty){newsMark(NEWS.map(n=>n.id));return}const unread=newsSorted().filter(n=>!(seen||[]).includes(n.id)).slice(0,10);if(!unread.length)return;openNews(unread)}
-maybeNews();
+function newsHasData(){return !!(state&&((state.entries&&state.entries.length)||(state.profile&&String(state.profile.name||'').trim())))}
+let newsKolegaReady=false;
+function newsReady(){if(typeof CFG==='undefined'||!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||typeof sb==='undefined'||!sb)return true;if(APPF.variant==='kolega'){if(window.KOLEGA_ACCESS!==true)return true;return newsKolegaReady}try{if(!user&&localStorage.getItem(LS_LOCALONLY))return true}catch(e){}if(user&&!syncing&&(syncState==='ok'||syncState==='offline'||syncState==='error'))return true;return false}
+function newsEmptyConfirmed(){if(newsHasData())return false;if(typeof CFG==='undefined'||!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||typeof sb==='undefined'||!sb)return true;if(APPF.variant==='kolega'){if(window.KOLEGA_ACCESS!==true)return true;return newsKolegaReady}try{if(!user&&localStorage.getItem(LS_LOCALONLY))return true}catch(e){}return !!(user&&!syncing&&syncState==='ok')}
+function maybeNews(){if(!NEWS.length||!newsReady())return;if($('#dlg')&&$('#dlg').open){newsWait=true;return}newsWait=false;const seen=newsStore();if(seen===null&&newsEmptyConfirmed()){newsMark(NEWS.map(n=>n.id));return}if(!newsHasData()&&!newsEmptyConfirmed())return;const unread=newsSorted().filter(n=>!(seen||[]).includes(n.id)).slice(0,10);if(!unread.length)return;openNews(unread)}
+function settleKolegaNews(){newsKolegaReady=true;try{maybeNews()}catch(e){}}
 window.__app={get state(){return state},calc,balances,dietInfo,holidays,summary,entryCustomer,entryPlace,entryLabel,reducePHV,dpnThresholds,phv,netRatio,toNet,dpnHourlyGross,dpnCalendarDay,leaveAmounts,payslipFor,latestPayslip,loaded,celebrateSave,toggleMute,syncMuteBtn,travelClaim,tripEntries,save:()=>{saveData();render()},get ui(){return ui}};
 /* ================= Výplatnice UI ================= */
 let slipPhotos=[],editingSlip=null;
@@ -3441,7 +3446,7 @@ window.addEventListener('online',()=>{if(String(window.__calSyncWarn||'').indexO
 function schedule(ms){if(!user)return;clearTimeout(timer);timer=setTimeout(syncNow,ms)}
 async function syncNow(){
  if(!sb||!user)return;if(syncing){again=true;return}
- if(navigator.onLine===false){setStatus('offline');return}
+ if(navigator.onLine===false){setStatus('offline');if(typeof maybeNews==='function')maybeNews();return}
  syncing=true;setStatus('sync');
  try{
   let done=false;
@@ -3462,7 +3467,7 @@ async function syncNow(){
   meta.lastSync=new Date().toISOString();saveMeta();setStatus(meta.dirty?'sync':'ok');if(meta.dirty)again=true
   if(window.stitekAfterSync)setTimeout(window.stitekAfterSync,0);
  }catch(e){console.warn('sync',e);setStatus(isNet(e)?'offline':'error',e);if(!isNet(e))schedule(30000)}
- finally{syncing=false;if(again){again=false;schedule(400)}}
+ finally{syncing=false;if(typeof maybeNews==='function')maybeNews();if(again){again=false;schedule(400)}}
 }
 hooks.saved=()=>{if(APPF.variant==='kolega'||applying)return;track(false);if(user&&meta.dirty){setStatus(navigator.onLine===false?'offline':'sync');schedule(1500)}};
 hooks.cloudOn=()=>APPF.variant!=='kolega'&&!!user;
@@ -3525,7 +3530,7 @@ async function authSubmit(form,act){
 document.addEventListener('submit',ev=>{const f=ev.target.closest('#authScreen form');if(!f)return;ev.preventDefault();authSubmit(f)});
 document.addEventListener('click',ev=>{
  const t=ev.target.closest('[data-auth-tab]');if(t){authTab(t.dataset.authTab);return}
- const a=ev.target.closest('[data-auth-act]');if(a){if(a.dataset.authAct==='local'){try{localStorage.setItem(LS_LOCALONLY,'1')}catch(e){}hideAuth();setStatus('local');render()}else authSubmit(a.closest('form'),a.dataset.authAct);return}
+ const a=ev.target.closest('[data-auth-act]');if(a){if(a.dataset.authAct==='local'){try{localStorage.setItem(LS_LOCALONLY,'1')}catch(e){}hideAuth();setStatus('local');render();if(typeof maybeNews==='function')maybeNews()}else authSubmit(a.closest('form'),a.dataset.authAct);return}
  const s=ev.target.closest('[data-sync-act]');if(!s)return;const k=s.dataset.syncAct;
  if(k==='login')showAuth('login');else if(k==='logout')logout();else if(k==='now')syncNow();else if(k==='pill'){user?syncNow():showAuth('login')}
 });
@@ -3637,20 +3642,20 @@ async function gateLogout(){
  showGate('login');
 }
 async function handleKolegaGate(session){
- if(window.KOLEGA_ACCESS!==true){hideGate();return}
+ if(window.KOLEGA_ACCESS!==true){hideGate();settleKolegaNews();return}
  const u=session&&session.user||null,g=gateRead(),online=navigator.onLine!==false,DAY=864e5;
  if(u&&g&&g.status==='ok'&&(g.email||'')===(u.email||'')){
-  if(gateAge(g)<DAY){hideGate();return}
-  if(!online&&gateAge(g)<14*DAY){hideGate();return}
- }else if(!online&&g&&g.status==='ok'&&gateAge(g)<14*DAY){hideGate();return}
+  if(gateAge(g)<DAY){hideGate();settleKolegaNews();return}
+  if(!online&&gateAge(g)<14*DAY){hideGate();settleKolegaNews();return}
+ }else if(!online&&g&&g.status==='ok'&&gateAge(g)<14*DAY){hideGate();settleKolegaNews();return}
  if(!u){showGate(online?'login':'offline');return}
  if(!online){showGate('offline');return}
  if(!sb){showGate('error');return}
  let res;try{res=await sb.rpc('check_access')}catch(e){res={error:e}}
  if(res.error){
-  if(g&&g.status==='ok'&&gateAge(g)<14*DAY){hideGate();return}
+  if(g&&g.status==='ok'&&gateAge(g)<14*DAY){hideGate();settleKolegaNews();return}
   showGate('error');return}
- if(res.data==='ok'){gateWrite({email:u.email||'',status:'ok',okAt:new Date().toISOString()});hideGate();return}
+ if(res.data==='ok'){gateWrite({email:u.email||'',status:'ok',okAt:new Date().toISOString()});hideGate();settleKolegaNews();return}
  gateWrite({email:u.email||'',status:res.data==='revoked'?'revoked':'denied',okAt:null});
  showGate(res.data==='revoked'?'revoked':'denied');
  try{await sb.auth.signOut()}catch(e){}
@@ -3662,22 +3667,22 @@ async function handleSession(session){
  sessionKnown=true;user=u;render();
  if(!u){let lo=null,stored=null;try{lo=localStorage.getItem(LS_LOCALONLY);stored=localStorage.getItem(lsp('auth'))}catch(e){}
   if(stored&&meta.owner&&!startupChecked&&navigator.onLine===false){sessionKnown=false;setStatus('offline');return} // offline při startu: neodhlašovat, zkusit znovu po připojení
-  setStatus('local');if(!lo)showAuth('login');return}
+  setStatus('local');if(!lo)showAuth('login');else if(typeof maybeNews==='function')maybeNews();return}
  hideAuth();setStatus('sync');
  try{await adopt(u);await syncNow()}catch(e){console.warn('adopt',e);setStatus(isNet(e)?'offline':'error',e)}
- render()}
+ render();if(typeof maybeNews==='function')maybeNews()}
 hooks.account=()=>{if(APPF.variant==='kolega')return kolegaAccountHTML();if(!sb)return'';
  return user?`<div class="panel" style="grid-column:1/-1"><h2>Účet a synchronizace</h2><p class="muted">Přihlášen: <b>${esc(user.email||'')}</b> · stav: ${esc(($('#syncStatus')||{}).textContent||'')}${meta.lastSync?' · naposledy '+new Date(meta.lastSync).toLocaleString('cs-CZ'):''}</p><div class="btnrow"><button class="btn sec" data-sync-act="now">⟳ Synchronizovat teď</button><button class="btn sec" data-sync-act="logout">Odhlásit se</button></div></div>`
  :`<div class="panel" style="grid-column:1/-1"><h2>Účet a synchronizace</h2><p class="muted">Nejsi přihlášený – data jsou jen v tomto zařízení. Po přihlášení se zálohují do účtu a uvidíš je i na jiném telefonu.</p><div class="btnrow"><button class="btn" data-sync-act="login">Přihlásit / registrovat</button></div></div>`};
 function applyOwnCloud(){if(!APPF.allowCloudKeys)return;try{const o=JSON.parse(localStorage.getItem(lsp('cloud'))||'{}')||{};if(o.url)CFG.SUPABASE_URL=o.url;if(o.key)CFG.SUPABASE_ANON_KEY=o.key}catch(e){}}
 async function initCloud(){
- if(APPF.variant==='kolega'&&window.KOLEGA_ACCESS!==true)return;
+ if(APPF.variant==='kolega'&&window.KOLEGA_ACCESS!==true){if(typeof maybeNews==='function')maybeNews();return}
  if(APPF.variant!=='kolega')applyOwnCloud();
  if(!meta.init)track(true);
- if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY)return; // lokální režim
+ if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY){if(typeof maybeNews==='function')maybeNews();return} // lokální režim
  const factory=window.APP_SUPABASE_FACTORY||(window.supabase&&window.supabase.createClient);
- if(!factory){console.warn('supabase-js chybí – běžím lokálně');return}
- try{sb=factory(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.localStorage,detectSessionInUrl:true,flowType:'implicit',storageKey:lsp('auth')}})}catch(e){console.warn('supabase init',e);return}
+ if(!factory){console.warn('supabase-js chybí – běžím lokálně');if(typeof maybeNews==='function')maybeNews();return}
+ try{sb=factory(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.localStorage,detectSessionInUrl:true,flowType:'implicit',storageKey:lsp('auth')}})}catch(e){console.warn('supabase init',e);if(typeof maybeNews==='function')maybeNews();return}
  const pill=$('#syncStatus');if(pill){pill.hidden=false;pill.dataset.syncAct='pill'}
  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){setTimeout(()=>showAuth('newpw'),0);return}setTimeout(()=>handleSession(session),0)});
  try{const{data}=await sb.auth.getSession();await handleSession(data&&data.session)}catch(e){setStatus('offline',e)}
