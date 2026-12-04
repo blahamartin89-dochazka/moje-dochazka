@@ -410,6 +410,7 @@ dialog.tripdlg .dlg-body.rd-body{padding-bottom:96px}
 @media(max-width:700px){dialog.tripdlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}dialog.tripdlg .dlg-head{padding-top:calc(12px + env(safe-area-inset-top,0px))}}
 .pay-box{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 3px #0b254a14}
 .earn-chart{position:relative}.earn-chart h3{margin:0 0 2px;font-size:16px;color:#5a7190;font-weight:700}.earn-mo{font-size:14px;font-weight:700;color:#5a7190}.earn-sum{font-size:34px;font-weight:800;letter-spacing:-.7px;color:#14233b;line-height:1.05;margin:2px 0}.earn-chg{font-size:16px;font-weight:750;min-height:1.2em}.earn-chg.up{color:#1c8c4e}.earn-chg.dn{color:#d23b2f}.earn-chart svg{width:100%;height:auto;display:block;touch-action:none}.earn-tip{position:absolute;z-index:2;transform:translate(-50%,0);background:#14233b;color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:750;pointer-events:none;white-space:nowrap}.earn-tip b{display:block;font-size:12px;font-weight:650;opacity:.8}.earn-tip[hidden]{display:none}.earn-note{margin:8px 0 0;font-size:15px;font-weight:750;color:#124b92;line-height:1.35}
+.crane-hrs h3{margin:0}.crane-hrs .muted{margin:4px 0 0}.crane-hrs .seg{display:flex;gap:4px;background:#e7eef8;border-radius:12px;padding:3px;margin:10px 0 12px}.crane-hrs .seg button{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-weight:750;color:#5a7190}.crane-hrs .seg button.on{background:#fff;color:#124b92}.ch-row{margin:0 0 12px}.ch-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ch-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#14233b}.ch-top span{color:#5a7190;font-size:13px;white-space:nowrap}.ch-bar{height:9px;background:#e7eef8;border-radius:99px;margin-top:5px;overflow:hidden}.ch-bar i{display:block;height:100%;background:#124b92;border-radius:99px}.ch-row.none .ch-bar i{background:#b7c3d4}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stat-grid div{background:#f4f7fb;border-radius:10px;padding:8px 10px}.stat-grid b{display:block;font-size:16px;color:#14233b}.stat-grid small{display:block;color:#667b96;font-size:12px;margin-top:2px}
 .cmp{display:grid;grid-template-columns:1.1fr .9fr .9fr auto;gap:6px;align-items:baseline;padding:8px 0;border-bottom:1px solid #e7eef8;font-size:14px}.cmp b{font-size:15px}.cmp .up{color:#1b7f3b}.cmp .dn{color:#b3261e}
 .rank{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eef2f7;font-size:14px}.rank b{color:#124b92;white-space:nowrap}
@@ -588,7 +589,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.40";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.41";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2636,6 +2637,33 @@ function earnChartBind(){
  svg.addEventListener('pointercancel',()=>{pid=null;hide()});
  svg.addEventListener('pointerleave',()=>{if(pid==null)hide()});
 }
+let craneHoursScope='month';
+function craneFold(s){return String(s||'').replace(/\s+/g,'').toLocaleUpperCase('cs')}
+function craneLooks(s){const t=String(s||'').trim();if(!t)return false;if(typeof looksLikeCrane==='function'&&looksLikeCrane(t))return true;return /^[A-Za-z]{1,6}[\s-]*\d{2,4}$/.test(t)}
+function craneNameOf(e){
+ if(!e)return '';
+ const fromMachine=raw=>{const s=String(raw||'').trim();if(!s)return '';const sp=typeof splitCrane==='function'?splitCrane(s):{crane:s,spz:''};return String(sp.crane||s).trim()};
+ const own=fromMachine(e.machine);if(own)return own;
+ for(const p of e.photos||[]){const n=fromMachine(p&&p.machine);if(n)return n}
+ for(const raw of [e.customer,e.place]){const s=String(raw||'').trim();if(s&&craneLooks(s)){const sp=typeof splitCrane==='function'?splitCrane(s):{crane:s};if(sp.crane)return sp.crane}}
+ return '';
+}
+function craneHoursHTML(){
+ const ym=`${Y}-${pad(M+1)}`;
+ const bag=new Map();
+ const add=(name,h,date)=>{const key=name?craneFold(name):'';const g=bag.get(key)||{key,name:name||'',h:0,days:new Set(),n:0};if(name&&(!g.name||(name.includes(' ')&&!g.name.includes(' '))||name.length>g.name.length))g.name=name;g.h+=h;g.n++;if(date)g.days.add(date);bag.set(key,g)};
+ for(const e of state.entries){if(!e)continue;const h=num(e.jobHours);if(!(h>0))continue;if(craneHoursScope==='month'&&!(e.date||'').startsWith(ym))continue;add(craneNameOf(e),h,e.date||'')}
+ const digit=[...bag.keys()].filter(k=>k&&/^\d+$/.test(k));
+ for(const d of digit){const hits=[...bag.keys()].filter(k=>k!==d&&k.endsWith(d)&&/[A-ZÁ-Ž]/i.test(k.slice(0,-d.length)));if(hits.length!==1)continue;const src=bag.get(d),dst=bag.get(hits[0]);dst.h+=src.h;src.days.forEach(x=>dst.days.add(x));if(src.name&&dst.name&&src.name.length>dst.name.length)dst.name=src.name;bag.delete(d)}
+ const rows=[...bag.values()].map(g=>({name:g.name,h:r2(g.h),days:g.days.size,none:!g.key})).filter(g=>g.h>0);
+ const named=rows.filter(g=>!g.none).sort((a,b)=>b.h-a.h||a.name.localeCompare(b.name,'cs'));
+ const bare=rows.filter(g=>g.none);
+ const list=named.concat(bare);
+ const max=Math.max(1,...list.map(g=>g.h));
+ const title=MONTHS[M][0].toUpperCase()+MONTHS[M].slice(1);
+ const body=list.length?list.map(g=>{const w=Math.max(4,g.h/max*100);return `<div class="ch-row${g.none?' none':''}"><div class="ch-top"><b>${esc(g.none?'Bez jeřábu':g.name)}</b><span>${fmtH(g.h)} h · ${g.days} ${pl(g.days,'den','dny','dní')}</span></div><div class="ch-bar"><i style="width:${w.toFixed(1)}%"></i></div></div>`}).join(''):`<p class="muted">${craneHoursScope==='month'?'V tomhle měsíci nejsou hodiny u zákazníka.':'Zatím nejsou hodiny u zákazníka.'}</p>`;
+ return `<div class="pay-box crane-hrs"><h3>Hodiny na jeřábech</h3><p class="muted">Hodiny u zákazníka, bez dojíždění a Alvianu.</p><div class="seg" role="group" aria-label="Období"><button type="button" data-act="craneScope" data-scope="month" class="${craneHoursScope==='month'?'on':''}">${title}</button><button type="button" data-act="craneScope" data-scope="all" class="${craneHoursScope==='all'?'on':''}">Celkem</button></div>${body}</div>`;
+}
 function renderPay(){
  const s=monthPayParts(Y,M),rt=R(),pm=M?M-1:11,py=M?Y:Y-1,ps=monthPayParts(py,pm),b=balances(),title=MONTHS[M][0].toUpperCase()+MONTHS[M].slice(1)+' '+Y;
  const diff=s.allK-ps.allK,diffTxt=ps.allK?(diff>=0?'+':'')+cash(diff).replace(' Kč','')+' Kč':'—';
@@ -2647,7 +2675,7 @@ function renderPay(){
  <div class="pay-total"><small>Celkem od firmy</small><strong>${cash(s.allK)}</strong><em>výdělek ${cash(s.workK)} + diety a náhrady ${cash(s.allK-s.workK)}</em>
  <div class="pay-cmp">${MONTHS[pm][0].toUpperCase()+MONTHS[pm].slice(1)} ${py}: <b>${cash(ps.allK)}</b> · rozdíl <b class="${diff>=0?'up':'dn'}">${diffTxt}</b></div>
  <div style="display:flex;gap:14px;align-items:center"><button type="button" class="linkbtn" data-act="eyeT" style="padding:8px 0 0">${ui.hide?'◉ Zobrazit částky':'◉ Skrýt částky'}</button><button type="button" class="linkbtn" data-act="openPrint" style="padding:8px 0 0">Tisk</button></div></div></div>
- ${earnChartHTML()}${monthCurveHTML(Y,M)}${monthFactsHTML(Y,M)}${monthMoreHTML(Y,M)}
+ ${earnChartHTML()}${craneHoursHTML()}${monthCurveHTML(Y,M)}${monthFactsHTML(Y,M)}${monthMoreHTML(Y,M)}
  ${payInsightsHTML(Y,M)}
  ${monthMapHTML(Y,M)}
  <div class="pay-box"><h3>Rozklad</h3>${row('Zákazník',s.jobH,rt.job,s.jobK)}${row('Alvian / Depo',s.alvH,rt.base,s.alvK)}${row('Dojíždění',s.comH,rt.base,s.comK)}${row('Příplatek přesčas <small class="ot-note">týden přes 40 h</small>',s.otH,rt.ot,s.otK)}${row('Příplatek víkend',s.wkH,rt.weekend,s.wkK)}${row('Příplatek svátek',0,null,s.holK)}${row('Dovolená',s.vacH,null,s.vacK)}${row('Sick day',s.sickH,sickNetRate(),s.sickK)}${row('Nemoc (DPN)',s.dpnH,null,s.dpnK)}${row('Stravné (diety)',0,null,s.dietK)}${row('Náhrady (jízdné, ubyt.)',0,null,s.costK)}
@@ -3232,7 +3260,8 @@ document.addEventListener('click',ev=>{
   if(act==='openPrint'){view='print';render();window.scrollTo(0,0);return}
   if(act==='goSetup'){ev.stopPropagation();return goSetup()}
   if(act==='ordTab'){ordersTab=a.dataset.tab==='dochazka'?'dochazka':'cestak';renderOrders();return}
-  if(act==='payPrev'){go(-1);return}
+  if(act==='craneScope'){craneHoursScope=a.dataset.scope==='all'?'all':'month';render();const box=document.querySelector('.crane-hrs');if(box)box.scrollIntoView({block:'nearest'});return}
+ if(act==='payPrev'){go(-1);return}
   if(act==='payNext'){go(1);return}
   if(act==='dochPdf'){view='print';render();window.scrollTo(0,0);return}
   if(act==='goDay'){if(view!=='calendar')return openDayDetail(a.dataset.date);const d=parseISO(a.dataset.date);Y=d.getFullYear();M=d.getMonth();sel=d.getDate();render();return}
