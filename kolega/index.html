@@ -591,7 +591,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.46";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.47";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__updateWouldDrop&&window.__updateWouldDrop())}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2127,7 +2127,7 @@ document.addEventListener('close',ev=>{
  if(ev.target.id!=='dlg')return;
  /* Kamera na iPhonu dialog často zavře sama. Parkování kvůli ořezu taky. Formulář necháme. */
  if(ev.target.dataset.parked||ev.target.dataset.picking)return;
- const keep=ev.target.dataset.keepScroll;delete ev.target.dataset.keepScroll;ev.target.classList.remove('qdlg');ev.target.classList.remove('tripdlg');ev.target.classList.remove('news-dlg');qs=null;rd=null;leavePlan=null;if(keep!==undefined&&keep!==''){const n=+keep;requestAnimationFrame(()=>window.scrollTo(0,n))}if(newsWait)setTimeout(()=>{try{maybeNews()}catch(e){}},0)
+ const keep=ev.target.dataset.keepScroll;delete ev.target.dataset.keepScroll;ev.target.classList.remove('qdlg');ev.target.classList.remove('tripdlg');ev.target.classList.remove('news-dlg');qs=null;rd=null;leavePlan=null;if(keep!==undefined&&keep!==''){const n=+keep;requestAnimationFrame(()=>window.scrollTo(0,n))}if(newsWait)setTimeout(()=>{try{maybeNews()}catch(e){}},0);setTimeout(()=>{try{window.__flushSwReload&&window.__flushSwReload()}catch(e){}},0)
 },true);
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -2190,6 +2190,7 @@ function saveData(markDirty=true){
  if(storageError)return alert('Data nelze uložit: '+storageError);
  try{localStorage.setItem(LS_DATA,JSON.stringify(state));if(markDirty){bk.dirty=(bk.dirty||0)+1;saveBk()}if(hooks.saved)hooks.saved()}
  catch(e){alert('Uložení selhalo (plné úložiště?). Stáhni si hned zálohu JSON.\n'+e.message)}
+ try{window.__flushSwReload&&window.__flushSwReload()}catch(e){}
 }
 let ui={hide:false,mode:'work',soundFx:true,soundMusic:false,soundVol:.7};try{Object.assign(ui,JSON.parse(localStorage.getItem(LS_UI)||'{}'))}catch(e){}
 const DEF_SOUND_VOL=.7,OLD_DEF_SOUND_VOL=.45;
@@ -3380,17 +3381,25 @@ const _hdrMute=$('#hdrMute');if(_hdrMute)_hdrMute.addEventListener('click',ev=>{
 window.addEventListener('storage',e=>{if(e.key===LS_DATA){loadData();if(migratePlaces())saveData(false);render()}});
 
 if(IS_IOS){$('#fileIn').removeAttribute('accept');$('#bakFile').removeAttribute('accept')} // iOS Files picker greys out .json with some accept values
+function updateWouldDrop(){try{if(typeof rdDirty==='function'&&rdDirty())return true;const dlg=document.getElementById('dlg');if(dlg&&dlg.open&&dlg.querySelector('#rd_in,#rq_km,#eform,[data-act="rqSave"]'))return true;const ef=document.getElementById('eform');if(ef&&ef.offsetParent!==null)return true}catch(e){}return false}
+window.__updateWouldDrop=updateWouldDrop;
 if(window.APP_PWA&&'serviceWorker'in navigator&&location.protocol==='https:'){
  const hadCtrl=!!navigator.serviceWorker.controller;
  const swReloadKey='mojeDochazka.swReloadAt';
  function swReloadedRecently(){try{return Date.now()-(+sessionStorage.getItem(swReloadKey)||0)<20000}catch(e){return false}}
  function reloadForUpdate(){
+  if(updateWouldDrop()){window.__swHold=true;return}
+  if(swReloadedRecently())return;
+  window.__swHold=false;
   try{sessionStorage.setItem(swReloadKey,String(Date.now()))}catch(e){}
   setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now().toString(36));location.replace(u.href)},40);
  }
+ window.__reloadForUpdate=reloadForUpdate;
+ window.__flushSwReload=()=>{if(!window.__swHold)return;reloadForUpdate()};
  try{const u=new URL(location.href);if(u.searchParams.has('v')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
- const kickUpdate=reg=>{if(reg&&document.visibilityState!=='hidden')reg.update().catch(()=>{})};
- navigator.serviceWorker.register('sw.js').then(reg=>{kickUpdate(reg);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){kickUpdate(reg);wakeNews()}});window.addEventListener('pageshow',()=>kickUpdate(reg))}).catch(e=>console.warn('SW',e));
+ const poke=reg=>{const w=reg&&reg.waiting;if(w)w.postMessage({type:'SKIP_WAITING'})};
+ const kickUpdate=reg=>{if(reg&&document.visibilityState!=='hidden')reg.update().then(()=>poke(reg)).catch(()=>{})};
+ navigator.serviceWorker.register('sw.js').then(reg=>{poke(reg);kickUpdate(reg);reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed')poke(reg)})});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){kickUpdate(reg);wakeNews()}});window.addEventListener('pageshow',()=>kickUpdate(reg))}).catch(e=>console.warn('SW',e));
  window.addEventListener('pageshow',()=>wakeNews());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakeNews()});
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__installPrompt=ev;const b=document.getElementById('installApp');if(b)b.hidden=false});
@@ -3402,13 +3411,14 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__
 }
 const loaded=loadData();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(APPF.onboarding&&!(state.profile&&String(state.profile.name||'').trim())&&view==='dnes')view='settings';if(migratePlaces())saveData(false);if(typeof absorbCranes==='function')absorbCranes();polishStoredPlaces();syncSoundFromProfile();initialMonth();render();
 /* Každá verze s viditelnou změnou dostane vlastní krátkou položku. Čistě technická oprava novinku nepotřebuje. Bez sazeb a částek. Pořadí id: 2026-12-04 < 2026-12-04b < další. */
-const NEWS=[{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
+const NEWS=[{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
 let newsCloud='';
 function newsIdCmp(a,b){a=String(a||'');b=String(b||'');return a<b?-1:a>b?1:0}
 function newsMax(ids){let m='';for(const id of ids||[]){const s=String(id||'').trim();if(s&&newsIdCmp(s,m)>0)m=s}return m}
 function newsCursor(){let local='';try{const raw=localStorage.getItem(lsp('newsSeen2'));if(raw!==null){const a=JSON.parse(raw);local=Array.isArray(a)?newsMax(a):typeof a==='string'?a.trim():(a&&a.id?String(a.id):'')}}catch(e){local=''}return newsIdCmp(local,newsCloud)>0?local:newsCloud}
 function newsMark(id){id=newsMax(Array.isArray(id)?id:[id]);if(!id||newsIdCmp(id,newsCursor())<0)return;newsCloud=id;try{localStorage.setItem(lsp('newsSeen2'),JSON.stringify(id))}catch(e){}if(typeof user!=='undefined'&&user&&typeof schedule==='function')schedule(200)}
-function newsTake(id){id=String(id||'').trim();if(id&&newsIdCmp(id,newsCursor())>0){newsCloud=id;try{localStorage.setItem(lsp('newsSeen2'),JSON.stringify(id))}catch(e){}}}
+function newsNorm(id){if(Array.isArray(id))return newsMax(id);if(id&&typeof id==='object')return String(id.id||'').trim();return String(id||'').trim()}
+function newsTake(id){id=newsNorm(id);if(id&&newsIdCmp(id,newsCursor())>0){newsCloud=id;try{localStorage.setItem(lsp('newsSeen2'),JSON.stringify(id))}catch(e){}}}
 function newsSorted(){return NEWS.filter(n=>n&&n.id).slice().sort((a,b)=>newsIdCmp(b.id,a.id))}
 function newsDate(n){const m=String((n&&(n.date||n.id))||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return '';const name=MONTHS_GEN[+m[2]-1]||'';return name?`${+m[3]}. ${name} ${m[1]}`:''}
 function newsPending(){const cur=newsCursor(),all=newsSorted();if(!cur)return newsHasData()?all:all.slice(0,1);return all.filter(n=>newsIdCmp(n.id,cur)>0)}
@@ -3577,7 +3587,7 @@ function mergeDocs(a,b){
  const cut=Date.now()-TOMB_TTL,out={version:3,entries:[],deleted:[],sectionsUpdatedAt:{}};
  for(const id of order){const r=rec.get(id);if(r.e)out.entries.push(r.e);else if(r.t>cut||r.t<=1)out.deleted.push({id,deletedAt:r.t})}
  for(const k of SECTIONS){const ta=+(a.sectionsUpdatedAt||{})[k]||0,tb=+(b.sectionsUpdatedAt||{})[k]||0;const pick=tb>=ta&&b[k]!==undefined?b:a;out[k]=pick[k]!==undefined?pick[k]:(k==='templates'?undefined:{});out.sectionsUpdatedAt[k]=Math.max(ta,tb)}
- out.entries.sort(sByDate);out.deleted.sort(sById);const na=String(a.newsSeen||''),nb=String(b.newsSeen||'');const seen=typeof newsIdCmp==='function'&&newsIdCmp(na,nb)>0?na:nb;if(seen)out.newsSeen=seen;return out}
+ out.entries.sort(sByDate);out.deleted.sort(sById);const na=typeof newsNorm==='function'?newsNorm(a.newsSeen):String(a.newsSeen||''),nb=typeof newsNorm==='function'?newsNorm(b.newsSeen):String(b.newsSeen||'');const seen=typeof newsIdCmp==='function'&&newsIdCmp(na,nb)>0?na:nb;if(seen)out.newsSeen=seen;return out}
 function applyDoc(doc){
  const strip=e=>{const c=Object.assign({},e);delete c.updatedAt;return c};
  state={version:3,entries:(doc.entries||[]).map(strip),rates:doc.rates||clone(DEF_RATES),profile:doc.profile||{},travelOrders:doc.travelOrders||{},payouts:(doc.payouts&&typeof doc.payouts==='object'&&!Array.isArray(doc.payouts))?doc.payouts:{}};
