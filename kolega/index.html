@@ -592,7 +592,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.49";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__updateWouldDrop&&window.__updateWouldDrop())}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.50";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__updateWouldDrop&&window.__updateWouldDrop())}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -924,9 +924,9 @@ let _pq=false;
 async function photoCloudQueue(){if(_pq||!cloudReady())return;_pq=true;let changed=false;
  try{for(const e of state.entries)for(const p of e.photos||[]){
   if(p.ref)continue;
-  if(!p.path){if(e.date<photoCutoff())continue;const b=await pGet(p.id);if(!b)continue;try{const path=await hooks.photoUpload(p.id,b);
+  if(!p.path){if(e.date<photoCutoff())continue;const b=await pGet(p.id);if(!b)continue; try{const path=await hooks.photoUpload(p.id,b);
    // stav se mohl mezitím nahradit synchronizací → zapsat cestu do aktuálního záznamu
-   const cur=state.entries.flatMap(x=>x.photos||[]).find(x=>x.id===p.id);if(path&&cur&&!cur.path){cur.path=path;changed=true}else if(path&&!cur)await hooks.photoRemove([path])}catch(x){console.warn('upload štítku',x&&x.message);if(navigator.onLine===false)break}}
+   const cur=state.entries.flatMap(x=>x.photos||[]).find(x=>x.id===p.id);if(path&&cur&&!cur.path){cur.path=path;changed=true}else if(path&&!cur)await hooks.photoRemove([path])}catch(x){console.warn('upload štítku',x&&x.message);if(!photoCloudQueue._told){photoCloudQueue._told=true;toast('Fotka je v telefonu. Do účtu se teď neposlala, zkusím to znovu.','err')}if(navigator.onLine===false)break}}
   else if(!(await pLocalHas(p.id))){await pGet(p.id)} // stáhnout chybějící (jiné zařízení)
  }}finally{_pq=false}
  if(changed){saveData();render()}}
@@ -1047,7 +1047,7 @@ function stPhotoBtns(target,opt){
  const cam=opt.cam||'📷 Vyfotit',gal=opt.gal||'🖼️ Z galerie';
  const row=opt.rowClass!=null?opt.rowClass:'btnrow';
  return `<div class="${row}"><label class="btn sec${small} st-file">${cam}<input type="file" accept="image/*" capture="environment" data-st-file="${esc(target)}" data-st-src="camera"></label>`+
-  `<label class="btn sec${small} st-file">${gal}<input type="file" accept="image/*" multiple data-st-file="${esc(target)}" data-st-src="gallery"></label>${opt.tail||''}</div>`}
+  `<label class="btn sec${small} st-file">${gal}<input type="file" accept="image/*" data-st-file="${esc(target)}" data-st-src="gallery"></label>${opt.tail||''}</div>`}
 /* ---------- formulář dne ---------- */
 let formPhotos=[];
 function stitekFormHTML(e){formPhotos=(e.photos||[]).map(p=>Object.assign({},p));
@@ -1088,9 +1088,20 @@ function stitekDetailHTML(e){if(!isJobDay(e))return'';const ps=e.photos||[];
 
 /* ---------- ořez ---------- */
 let crop=null;
+function drawPhoto(src,sw,sh,maxSide){const s=Math.min(1,(maxSide||CROP_FULL_MAX)/Math.max(sw,sh,1)),w=Math.max(1,Math.round(sw*s)),h=Math.max(1,Math.round(sh*s)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(!x)throw new Error('canvas');x.drawImage(src,0,0,w,h);return c}
 async function loadImg(blob){
- try{if(typeof createImageBitmap==='function'){const bmp=await createImageBitmap(blob,{imageOrientation:'from-image'});const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);try{bmp.close()}catch(e){}return c}}catch(e){}
- return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Obrázek nejde načíst'))};im.src=u})}
+ if(!blob||!blob.size)throw new Error('Fotka je prázdná');
+ const paint=(src,sw,sh)=>{try{return drawPhoto(src,sw,sh,CROP_FULL_MAX)}catch(e){return drawPhoto(src,sw,sh,1600)}};
+ if(typeof createImageBitmap==='function'){
+  for(const opt of [{imageOrientation:'from-image'},{}]){
+   let bmp=null;
+   try{bmp=await createImageBitmap(blob,opt);return paint(bmp,bmp.width,bmp.height)}catch(e){}
+   finally{try{if(bmp)bmp.close()}catch(e){}}
+  }
+ }
+ const url=URL.createObjectURL(blob);
+ try{const im=await new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=()=>rej(new Error('Fotku se nepodařilo přečíst'));img.src=url});return paint(im,im.naturalWidth||im.width,im.naturalHeight||im.height)}
+ finally{URL.revokeObjectURL(url)}}
 function toCanvas(src,maxSide,rot){const sw=src.width||src.videoWidth,sh=src.height||src.videoHeight;const s=Math.min(1,maxSide/Math.max(sw,sh)),w=Math.round(sw*s),h=Math.round(sh*s),c=document.createElement('canvas');const r=((rot||0)%4+4)%4;c.width=r%2?h:w;c.height=r%2?w:h;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/2);x.drawImage(src,-w/2,-h/2,w,h);return c}
 /* Auto-ořez: downscale → grayscale → blur → Otsu (světlý papír) → největší komponenta → convex hull → 4 rohy (farthest-point) → lokální dohledání hrany. Nízká jistota → inset obdélník. */
 function autoQuad(cv){
@@ -1216,6 +1227,7 @@ function ensureCropDlg(){
    Editor otevři hned v události výběru fotky; formulář jen odlož. */
 function presentCrop(d){
  const dlg=$('#dlg');
+ if(dlg&&!dlg.open&&dlg.dataset.picking==='1'){try{dlg.showModal()}catch(e){}}
  /* Nezavírat formulář. Druhý modal na iPhonu se neukáže a po kameře se rychlý zápis ztratí i s fotkou. */
  if(dlg&&dlg.open){
   cropParent=dlg;delete dlg.dataset.picking;
@@ -1334,8 +1346,9 @@ document.addEventListener('wheel',ev=>{if(!crop)return;const st=$('#cropStage');
  crop.view.x=mx-((mx-(crop.view.x||0))*ratio);crop.view.y=my-((my-(crop.view.y||0))*ratio);crop.view.z=nz;cropDraw()},{passive:false});
 async function cropFinish(){const src=crop.full||crop.cv;const q=crop.q.map(([x,y])=>[x*src.width,y*src.height]);let out=warp(src,q,CROP_FULL_MAX);try{mildSharpen(out)}catch(e){}const blob=await toJpeg(out,CROP_JPEG_Q);
  const id='ph-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),snap=photoSnap(crop.target),meta=Object.assign({id,w:out.width,h:out.height,ts:new Date().toISOString()},snap);
- try{await pPut(id,blob)}catch(e){toast('Fotku nejde uložit: '+e.message);return}
+ try{await pPut(id,blob)}catch(e){const msg=photoStoreMsg(e);toast(msg,'err');photoFail(msg,crop&&crop.target);return}
  const t=crop.target;crop=null;dismissCrop();
+ clearLivePreview();
  if(t==='form'){formPhotos.push(meta);const skip=$('#f_noStazka'),qs=$('#q_noStazka');if(skip)skip.checked=false;if(qs)qs.checked=false;renderFormPhotos();stitekToggle()}
  else if(t==='slipForm'){slipPhotos.push(meta);if(typeof renderSlipPhotos==='function')renderSlipPhotos();const hint=$('#slipHint');if(hint)hint.hidden=false;if(typeof readSlipPhoto==='function')readSlipPhoto(blob)}
  else if(t==='daydraft'){if(typeof addDayDraftPhoto==='function')addDayDraftPhoto(meta)}
@@ -1434,20 +1447,25 @@ function enqueueCrops(files,target){
   }
  });
  return _cropBusy}
+function photoStoreMsg(e){const m=String((e&&(e.name||e.message))||'');if(/quota|QuotaExceeded|NS_ERROR_DOM_QUOTA|disk/i.test(m))return 'V telefonu už není místo na fotku. Smaž starší stazky a zkus to znovu.';return 'Fotku se nepodařilo uložit. Zkus to znovu.'}
+function ensureStazkaInput(camera){const id=camera?'stazkaCam':'stazkaPick';let g=document.getElementById(id);if(!g){g=document.createElement('input');g.type='file';g.id=id;g.accept='image/*';g.tabIndex=-1;g.setAttribute('aria-hidden','true');g.style.cssText='position:fixed;left:0;top:0;width:48px;height:48px;opacity:.01;z-index:1';document.body.appendChild(g);const take=()=>takePhotoFiles(g);g.addEventListener('change',take);g.addEventListener('input',take)}if(camera){g.setAttribute('capture','environment');g.multiple=false}else{g.removeAttribute('capture');g.multiple=false}return g}
+function photoFail(msg,target){toast(msg,'err');let b=document.getElementById('photoRetry');if(!b){b=document.createElement('div');b.id='photoRetry';b.style.cssText='position:fixed;left:12px;right:12px;bottom:96px;z-index:400;background:#fff;color:#14233b;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0b254a55';document.body.appendChild(b)}b.innerHTML=`<p style="margin:0 0 10px">${esc(msg)}</p><div class="btnrow"><button type="button" class="btn" id="photoRetryGo">Zkusit znovu</button><button type="button" class="btn sec" id="photoRetryNo">Zavřít</button></div>`;b.hidden=false;b.querySelector('#photoRetryGo').onclick=()=>{b.hidden=true;const p=ensureStazkaInput(false);p.dataset.stFile=target||'daydraft';p.value='';p.click()};b.querySelector('#photoRetryNo').onclick=()=>{b.hidden=true}}
+function showInstantPreview(file){const url=URL.createObjectURL(file);let host=document.getElementById('stFormPhotos')||document.querySelector('#rdPhotos .rd-thumbs')||document.getElementById('cardStaz')||document.querySelector('.st-photos');if(!host){host=document.createElement('div');host.id='stazkaLive';host.className='st-photos';(document.querySelector('.ov-hours')||document.body).appendChild(host)}let img=host.querySelector('img.stazka-live');if(!img){img=document.createElement('img');img.className='stazka-live staz-mini';img.alt='Stazka';host.prepend(img)}if(img._url)URL.revokeObjectURL(img._url);img._url=url;img.src=url;img.onerror=()=>photoFail('Fotku se nepodařilo přečíst. Zkus to znovu, nebo vyplň údaje ručně.',img.dataset.target||'');return img}
+function clearLivePreview(){document.querySelectorAll('img.stazka-live').forEach(im=>{if(im._url)URL.revokeObjectURL(im._url);im.remove()})}
+let photoPickLock=0;
+function takePhotoFiles(el){if(!el||!el.dataset)return;const fs=[...(el.files||[])];const target=el.dataset.stFile||'';el.value='';if(!fs.length){if(Date.now()-photoPickLock<900)return;const dlg=$('#dlg');if(dlg)delete dlg.dataset.picking;return}if(Date.now()-photoPickLock<400)return;photoPickLock=Date.now();const file=fs.find(f=>f&&f.size>0);if(!file){photoFail('Fotka je prázdná. Zkus vybrat jinou.',target);return}const img=showInstantPreview(file);if(img)img.dataset.target=target;const d=ensureCropDlg();try{if(!d.open){d.innerHTML=cropShell('Načítám fotku…');presentCrop(d)}}catch(e){photoFail('Ořez se neotevřel. Zkus to znovu.',target);return}enqueueCrops([file],target).catch(()=>photoFail('Fotku se nepodařilo otevřít. Zkus to znovu, nebo vyplň údaje ručně.',target))}
+document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest)return;if(t.id==='stazkaPick'||t.id==='stazkaCam')return;const inp=t.closest('input[data-st-file]');const lab=t.closest('label.st-file');if(!inp&&!lab)return;const src=inp||lab.querySelector('input[data-st-file]');if(!src||src.id==='stazkaPick'||src.id==='stazkaCam')return;ev.preventDefault();ev.stopPropagation();const dlg=$('#dlg');if(dlg&&dlg.open)dlg.dataset.picking='1';const pick=ensureStazkaInput(src.dataset.stSrc==='camera');pick.dataset.stFile=src.dataset.stFile||'daydraft';pick.value='';pick.click()},true);
 document.addEventListener('pointerdown',ev=>{const lab=ev.target.closest&&ev.target.closest('label.st-file,input[data-st-file]');if(!lab)return;const dlg=$('#dlg');if(dlg&&dlg.open)dlg.dataset.picking='1'},true);
-window.addEventListener('focus',()=>{const dlg=$('#dlg');if(!dlg||dlg.dataset.picking!=='1')return;setTimeout(()=>{if(dlg.dataset.picking!=='1')return;delete dlg.dataset.picking;const c=$('#cropDlg');if(!dlg.open&&!(c&&c.open))try{dlg.showModal()}catch(e){}},400)});
-document.addEventListener('change',ev=>{const el=ev.target;if(!el.dataset||!el.dataset.stFile)return;const fs=[...el.files];const target=el.dataset.stFile;el.value='';
- if(!fs.length){const dlg=$('#dlg');if(dlg)delete dlg.dataset.picking;return}
- const d=ensureCropDlg();if(!d.open){d.innerHTML=cropShell('Načítám fotku…');presentCrop(d)}
- enqueueCrops(fs,target)});
-document.addEventListener('input',ev=>{if(ev.target.id==='f_jobHours')stitekToggle()});
+window.addEventListener('focus',()=>{const dlg=$('#dlg');['stazkaPick','stazkaCam'].forEach(id=>{const el=document.getElementById(id);if(el&&el.files&&el.files.length)takePhotoFiles(el)});if(!dlg||dlg.dataset.picking!=='1')return;setTimeout(()=>{if(dlg.dataset.picking!=='1')return;delete dlg.dataset.picking;const c=$('#cropDlg');if(!dlg.open&&!(c&&c.open))try{dlg.showModal()}catch(e){}},400)});
+document.addEventListener('change',ev=>{const el=ev.target;if(!el.dataset||!el.dataset.stFile||el.id==='stazkaPick'||el.id==='stazkaCam')return;takePhotoFiles(el)});
+document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.dataset&&el.dataset.stFile){takePhotoFiles(el);return}if(el&&el.id==='f_jobHours')stitekToggle()});
 document.addEventListener('change',ev=>{const el=ev.target;if(!el)return;if(el.dataset.shareDate&&sharePick){if(el.checked)sharePick.selected.add(el.dataset.shareDate);else sharePick.selected.delete(el.dataset.shareDate);return}if(el.dataset.act!=='bezStazka')return;const e=state.entries.find(x=>x.id===el.dataset.id);if(!e||(e.photos&&e.photos.length))return;if(el.checked)e.noStazka=true;else delete e.noStazka;saveData();render()});
 document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('[data-st-act]');if(!a)return;const k=a.dataset.stAct,ent=()=>state.entries.find(x=>x.id===a.dataset.id);
  if(!crop&&(k==='cropRot'||k==='cropAuto'||k==='cropFull'||k==='cropOk'))return;
  if(k==='cropRot'){crop.rot++;cropSetup();cropResetView();cropDraw();cropZoomToQuad();cropDraw()}
  else if(k==='cropAuto'){crop.q=autoQuad(crop.cv);cropZoomToQuad();cropDraw()}
  else if(k==='cropFull'){crop.q=[[0,0],[1,0],[1,1],[0,1]];cropResetView();cropDraw()}
- else if(k==='cropCancel'){cropClearGestures();crop=null;dismissCrop()}else if(k==='cropOk')cropFinish();
+ else if(k==='cropCancel'){cropClearGestures();crop=null;clearLivePreview();dismissCrop()}else if(k==='cropOk')cropFinish().catch(()=>photoFail('Fotku se nepodařilo uložit. Zkus to znovu.',crop&&crop.target));
  else if(k==='formDel'){const id=a.dataset.id;formPhotos=formPhotos.filter(p=>p.id!==id);if(!photoHolders(id).length)pDel(id);renderFormPhotos();stitekToggle()}
  else if(k==='shareDays')openShare(a.dataset.photo,a.dataset.entry)
  else if(k==='shareWeek'){if(sharePick){sharePick.monday=addDays(sharePick.monday,+a.dataset.m*7);refreshShare()}}
@@ -3424,7 +3442,7 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__
 }
 const loaded=loadData();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(APPF.onboarding&&!(state.profile&&String(state.profile.name||'').trim())&&view==='dnes')view='settings';if(migratePlaces())saveData(false);if(typeof absorbCranes==='function')absorbCranes();polishStoredPlaces();syncSoundFromProfile();initialMonth();render();
 /* Každá verze s viditelnou změnou dostane vlastní krátkou položku. Čistě technická oprava novinku nepotřebuje. Bez sazeb a částek. Pořadí id: 2026-12-04 < 2026-12-04b < další. */
-const NEWS=[{id:'2026-12-05g',title:'Co je nového',lines:['Na Dnes je rozpis výdělku po řádcích, každá položka zvlášť.']},{id:'2026-12-05f',title:'Co je nového',lines:['V novém cesťáku je cíl prázdný. Místo vyber z nabídky, ať se spočítají kilometry.']},{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
+const NEWS=[{id:'2026-12-05h',title:'Co je nového',lines:['Fotka stazky z galerie se po výběru hned ukáže. Když se nepodaří, můžeš to zkusit znovu.']},{id:'2026-12-05g',title:'Co je nového',lines:['Na Dnes je rozpis výdělku po řádcích, každá položka zvlášť.']},{id:'2026-12-05f',title:'Co je nového',lines:['V novém cesťáku je cíl prázdný. Místo vyber z nabídky, ať se spočítají kilometry.']},{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
 let newsCloud='';
 function newsIdCmp(a,b){a=String(a||'');b=String(b||'');return a<b?-1:a>b?1:0}
 function newsMax(ids){let m='';for(const id of ids||[]){const s=String(id||'').trim();if(s&&newsIdCmp(s,m)>0)m=s}return m}
