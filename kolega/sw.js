@@ -1,4 +1,4 @@
-const CACHE='moje-dochazka-kolega-2026-12-02.47';
+const CACHE='moje-dochazka-kolega-2026-12-02.48';
 const ASSETS=['./','index.html','manifest.json','config.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).catch(()=>{}))});
 self.addEventListener('message',e=>{const d=e.data;if(d==='SKIP_WAITING'||(d&&d.type==='SKIP_WAITING'))self.skipWaiting()});
