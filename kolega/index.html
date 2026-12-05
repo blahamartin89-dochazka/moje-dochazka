@@ -590,7 +590,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.44";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.45";const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -3368,13 +3368,27 @@ window.addEventListener('storage',e=>{if(e.key===LS_DATA){loadData();if(migrateP
 if(IS_IOS){$('#fileIn').removeAttribute('accept');$('#bakFile').removeAttribute('accept')} // iOS Files picker greys out .json with some accept values
 if(window.APP_PWA&&'serviceWorker'in navigator&&location.protocol==='https:'){
  const hadCtrl=!!navigator.serviceWorker.controller;
- navigator.serviceWorker.register('sw.js').then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()})}).catch(e=>console.warn('SW',e));
+ const swReloadKey='mojeDochazka.swReloadAt';
+ function swReloadedRecently(){try{return Date.now()-(+sessionStorage.getItem(swReloadKey)||0)<20000}catch(e){return false}}
+ function reloadForUpdate(){
+  try{sessionStorage.setItem(swReloadKey,String(Date.now()))}catch(e){}
+  setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now().toString(36));location.replace(u.href)},40);
+ }
+ try{const u=new URL(location.href);if(u.searchParams.has('v')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
+ const kickUpdate=reg=>{if(reg&&document.visibilityState!=='hidden')reg.update().catch(()=>{})};
+ navigator.serviceWorker.register('sw.js').then(reg=>{kickUpdate(reg);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){kickUpdate(reg);wakeNews()}});window.addEventListener('pageshow',()=>kickUpdate(reg))}).catch(e=>console.warn('SW',e));
+ window.addEventListener('pageshow',()=>wakeNews());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakeNews()});
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__installPrompt=ev;const b=document.getElementById('installApp');if(b)b.hidden=false});
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl)return;const b=document.createElement('div');b.className='backup-banner';b.style.cssText='position:fixed;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));z-index:100';b.innerHTML='<span>🔄 Je k dispozici nová verze aplikace.</span><button class="btn small">Načíst znovu</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b)});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!hadCtrl)return;
+  if(swReloadedRecently()){wakeNews();return}
+  reloadForUpdate();
+ });
 }
 const loaded=loadData();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(APPF.onboarding&&!(state.profile&&String(state.profile.name||'').trim())&&view==='dnes')view='settings';if(migratePlaces())saveData(false);if(typeof absorbCranes==='function')absorbCranes();polishStoredPlaces();syncSoundFromProfile();initialMonth();render();
 /* Každá verze s viditelnou změnou dostane vlastní krátkou položku. Čistě technická oprava novinku nepotřebuje. Bez sazeb a částek. Pořadí id: 2026-12-04 < 2026-12-04b < další. */
-const NEWS=[{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
+const NEWS=[{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
 let newsCloud='';
 function newsIdCmp(a,b){a=String(a||'');b=String(b||'');return a<b?-1:a>b?1:0}
 function newsMax(ids){let m='';for(const id of ids||[]){const s=String(id||'').trim();if(s&&newsIdCmp(s,m)>0)m=s}return m}
@@ -3391,6 +3405,8 @@ let newsKolegaReady=false;
 function newsReady(){if(typeof CFG==='undefined'||!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||typeof sb==='undefined'||!sb)return true;if(APPF.variant==='kolega'){if(window.KOLEGA_ACCESS!==true)return true;return newsKolegaReady}try{if(!user&&localStorage.getItem(LS_LOCALONLY))return true}catch(e){}if(user&&!syncing&&(syncState==='ok'||syncState==='offline'||syncState==='error'))return true;return false}
 function newsEmptyConfirmed(){if(newsHasData())return false;if(typeof CFG==='undefined'||!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||typeof sb==='undefined'||!sb)return true;if(APPF.variant==='kolega'){if(window.KOLEGA_ACCESS!==true)return true;return newsKolegaReady}try{if(!user&&localStorage.getItem(LS_LOCALONLY))return true}catch(e){}return !!(user&&!syncing&&syncState==='ok')}
 function maybeNews(){if(!NEWS.length||!newsReady())return;if($('#dlg')&&$('#dlg').open){newsWait=true;return}newsWait=false;if(!newsHasData()&&!newsEmptyConfirmed()&&!newsCursor())return;const unread=newsPending();if(!unread.length)return;openNews(unread)}
+let newsWakeTimer=0;
+function wakeNews(){try{maybeNews()}catch(e){}if(newsWakeTimer||(typeof newsReady==='function'&&newsReady()))return;let n=0;newsWakeTimer=setInterval(()=>{n++;try{maybeNews()}catch(e){}if(n>24||(typeof newsReady==='function'&&newsReady())){clearInterval(newsWakeTimer);newsWakeTimer=0}},500)}
 function settleKolegaNews(){newsKolegaReady=true;try{maybeNews()}catch(e){}}
 window.__app={get state(){return state},calc,balances,dietInfo,holidays,summary,entryCustomer,entryPlace,entryLabel,reducePHV,dpnThresholds,phv,netRatio,toNet,dpnHourlyGross,dpnCalendarDay,leaveAmounts,payslipFor,latestPayslip,loaded,celebrateSave,toggleMute,syncMuteBtn,travelClaim,tripEntries,save:()=>{saveData();render()},get ui(){return ui}};
 /* ================= Výplatnice UI ================= */
