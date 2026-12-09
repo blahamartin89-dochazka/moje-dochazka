@@ -205,6 +205,8 @@ body[data-view="dnes"] #addBtn,body[data-view="dnes"] .intro p{display:none}
 .staz-line .st-skip{margin:0}
 .staz-up.is-skip .st-file{opacity:.45}
 .staz-mini{width:44px;height:44px;object-fit:cover;border-radius:8px;background:#e7eef8}
+.ov-meta.ov-staz{display:flex;align-items:center;gap:8px}
+.ov-meta.ov-staz .staz-mini{flex:0 0 auto}
 .rd-kind{margin:12px 0 4px}
 .rd-kind button{font-size:13px;min-height:44px;padding:6px 4px;line-height:1.2}
 .rd-live p{margin:4px 0;text-align:center;font-size:15px}
@@ -592,7 +594,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.51";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__photoBusy||(window.__updateWouldDrop&&window.__updateWouldDrop()))}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.52";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__photoBusy||(window.__updateWouldDrop&&window.__updateWouldDrop()))}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -917,7 +919,11 @@ async function pGet(id){try{const db=await pdb();const b=await new Promise((res,
  if(PHOTO_CLOUD&&hooks.photoDownload&&navigator.onLine!==false){try{const b=await hooks.photoDownload(id);if(b){pPut(id,b).catch(()=>{});return b}}catch(e){}}return null}
 async function pDel(id){try{const db=await pdb();db.transaction(PHOTO_STORE,'readwrite').objectStore(PHOTO_STORE).delete(id)}catch(e){}}
 const _urls={};async function pUrl(id){if(_urls[id])return _urls[id];const b=await pGet(id);return b?(_urls[id]=URL.createObjectURL(b)):''}
-async function hydrateThumbs(root){for(const im of (root||document).querySelectorAll('img[data-photo]')){if(im.dataset.loaded)continue;im.dataset.loaded=1;const u=await pUrl(im.dataset.photo);if(u)im.src=u;else im.alt='Fotka je v jiném zařízení'}}
+async function photoSig(blob){const u=new Uint8Array(await blob.arrayBuffer());let h=u.length>>>0;for(let i=0;i<u.length;i+=128)h=Math.imul(h^u[i],16777619)>>>0;return h.toString(16)+':'+u.length}
+const savedPhotoPick=new Set();
+function photoFileKey(f){return [f&&f.name||'',f&&f.size||0,f&&f.lastModified||0].join('|')}
+function dayHasPhotoSig(date,sig){if(!date||!sig)return false;const lists=[];for(const e of (state.entries||[]).filter(x=>x&&x.date===date))lists.push(...(e.photos||[]));if(typeof dayDraftFor==='function')lists.push(...dayDraftFor(date));if(typeof formPhotos!=='undefined')lists.push(...formPhotos);return lists.some(p=>p&&p.sig===sig)}
+async function hydrateThumbs(root){const imgs=[...(root||document).querySelectorAll('img[data-photo]')];await Promise.all(imgs.map(async im=>{if(im.getAttribute('src')){im.dataset.loaded='1';return}const u=await pUrl(im.dataset.photo);if(!im.isConnected)return;if(u){im.src=u;im.dataset.loaded='1'}else im.alt='Fotka je v jiném zařízení'}))}
 const cloudReady=()=>PHOTO_CLOUD&&hooks.photoUser&&hooks.photoUser()&&navigator.onLine!==false;
 async function pLocalHas(id){try{const db=await pdb();return await new Promise(r=>{const q=db.transaction(PHOTO_STORE).objectStore(PHOTO_STORE).count(id);q.onsuccess=()=>r(q.result>0);q.onerror=()=>r(false)})}catch(e){return false}}
 let _pq=false;
@@ -1011,6 +1017,7 @@ function thumbHTML(p,entry,opt){opt=opt||{};
  return `<div class="st-th"><img data-photo="${esc(p.id)}" alt="Stazka" data-st-act="view" data-id="${esc(p.id)}">${opt.del?`<button type="button" class="st-x" data-st-act="formDel" data-id="${esc(p.id)}" aria-label="Odebrat">✕</button>`:''}</div>`}
 const isJobDay=e=>num(e.jobHours)>0||(e.photos&&e.photos.length>0);
 function dayHasStazka(es){return (es||[]).some(e=>e.photos&&e.photos.length)}
+function dayStazkaPhotos(date,es){const saved=[];for(const e of es||[])for(const p of e.photos||[])if(p&&p.id&&!saved.some(x=>x.id===p.id))saved.push(p);if(saved.length)return saved;return typeof dayDraftFor==='function'?dayDraftFor(date).filter(p=>p&&p.id):[]}
 function photoHolders(id){const out=[];for(const e of state.entries){const i=(e.photos||[]).findIndex(p=>p&&p.id===id);if(i>=0)out.push({e,i,p:e.photos[i]})}return out}
 function sameSite(a,b){if(!a||!b)return false;const cust=e=>String((typeof entryCustomer==='function'?entryCustomer(e):e.customer)||'').trim().toLocaleLowerCase('cs');const place=e=>{const p=typeof entryPlace==='function'?entryPlace(e):(e.place||(e.travel&&e.travel.to)||'');return typeof foldPlace==='function'?foldPlace(p):String(p||'').trim().toLocaleLowerCase('cs')};const ca=cust(a),cb=cust(b),pa=place(a),pb=place(b);if(ca&&cb&&ca!==cb)return false;if(pa&&pb&&pa!==pb)return false;return !!(ca||pa)}
 function weekMonday(iso){const d=parseISO(iso);return addDays(iso,-((d.getDay()+6)%7))}
@@ -1248,7 +1255,7 @@ async function openCrop(file,target){
  if(!d.open){d.innerHTML=cropShell('Načítám fotku…');presentCrop(d)}
  let im;try{im=await loadImg(file)}catch(e){if(gen===cropGen){dismissCrop();const msg='Fotku se nepodařilo přečíst. Zkus to znovu, nebo vyplň údaje ručně.';toast(msg,'err');photoFail(msg,target)}return}
  if(gen!==cropGen||!d.open)return;
- crop={im,rot:0,target,q:null,cv:null,full:null,loupe:false,view:{z:1,x:0,y:0}};
+ crop={im,rot:0,target,fileKey:photoFileKey(file),q:null,cv:null,full:null,loupe:false,view:{z:1,x:0,y:0}};
  try{cropSetup()}catch(e){if(gen===cropGen){crop=null;dismissCrop();toast('Ořez se neotevřel')}return}
  if(gen!==cropGen||!d.open)return;
  d.innerHTML=cropShell('Štípnutím zvětši · rohy/hrany posuň na okraj papíru');
@@ -1332,15 +1339,19 @@ document.addEventListener('wheel',ev=>{if(!crop)return;const st=$('#cropStage');
  const{W,H}=cropStageBox();const before=crop.view.z||1;const nz=Math.min(8,Math.max(1,before*(ev.deltaY<0?1.12:1/1.12)));
  const r=st.getBoundingClientRect();const mx=ev.clientX,my=ev.clientY;const ratio=nz/before;
  crop.view.x=mx-((mx-(crop.view.x||0))*ratio);crop.view.y=my-((my-(crop.view.y||0))*ratio);crop.view.z=nz;cropDraw()},{passive:false});
-async function cropFinish(){const src=crop.full||crop.cv;const q=crop.q.map(([x,y])=>[x*src.width,y*src.height]);let out=warp(src,q,CROP_FULL_MAX);try{mildSharpen(out)}catch(e){}const blob=await toJpeg(out,CROP_JPEG_Q);
- const id='ph-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),snap=photoSnap(crop.target),meta=Object.assign({id,w:out.width,h:out.height,ts:new Date().toISOString()},snap);
- try{await pPut(id,blob)}catch(e){const msg=photoStoreMsg(e);toast(msg,'err');photoFail(msg,crop&&crop.target);return}
- const t=crop.target;crop=null;window.__photoBusy=false;dismissCrop();
+async function cropFinish(){if(!crop||cropFinish.busy)return;cropFinish.busy=true;const job=crop;crop=null;const t=job.target;
+ try{const src=job.full||job.cv;const q=job.q.map(([x,y])=>[x*src.width,y*src.height]);let out=warp(src,q,CROP_FULL_MAX);try{mildSharpen(out)}catch(e){}const blob=await toJpeg(out,CROP_JPEG_Q);
+ const sig=await photoSig(blob);const pickKey=(t||'')+'|'+(job.fileKey||'');
+ const date=t==='daydraft'&&typeof rd!=='undefined'&&rd?rd.date:(t==='form'?'':((state.entries||[]).find(x=>x.id===t)||{}).date||'');
+ if((job.fileKey&&savedPhotoPick.has(pickKey))||dayHasPhotoSig(date,sig)){window.__photoBusy=false;dismissCrop();toast('Tahle fotka už u dne je','silent');if(typeof render==='function')render();if(typeof refreshRdPhotos==='function')refreshRdPhotos();return}
+ const id='ph-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),snap=photoSnap(t),meta=Object.assign({id,w:out.width,h:out.height,ts:new Date().toISOString(),sig},snap);
+ try{await pPut(id,blob)}catch(e){const msg=photoStoreMsg(e);toast(msg,'err');photoFail(msg,t);return}
+ _urls[id]=URL.createObjectURL(blob);if(job.fileKey)savedPhotoPick.add(pickKey);window.__photoBusy=false;dismissCrop();
  if(t==='form'){formPhotos.push(meta);const skip=$('#f_noStazka'),qs=$('#q_noStazka');if(skip)skip.checked=false;if(qs)qs.checked=false;renderFormPhotos();stitekToggle()}
  else if(t==='slipForm'){slipPhotos.push(meta);if(typeof renderSlipPhotos==='function')renderSlipPhotos();const hint=$('#slipHint');if(hint)hint.hidden=false;if(typeof readSlipPhoto==='function')readSlipPhoto(blob)}
  else if(t==='daydraft'){if(typeof addDayDraftPhoto==='function')addDayDraftPhoto(meta)}
  else{const e=state.entries.find(x=>x.id===t);if(e){(e.photos=e.photos||[]).push(meta);clearNoStazka(e);saveData();stitekSaved(e);render();if(typeof refreshRdPhotos==='function')refreshRdPhotos()}}
- return meta}
+ return meta}finally{cropFinish.busy=false}}
 
 /* ---------- sdílení ---------- */
 async function withCaption(blob,text){if(!text)return blob;let im;try{im=await loadImg(blob)}catch(e){return blob}
@@ -1438,8 +1449,10 @@ function photoStoreMsg(e){const m=String((e&&(e.name||e.message))||'');if(/quota
 function photoFail(msg,target){toast(msg,'err');let b=document.getElementById('photoRetry');if(!b){b=document.createElement('div');b.id='photoRetry';b.style.cssText='position:fixed;left:12px;right:12px;bottom:96px;z-index:400;background:#fff;color:#14233b;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0b254a55';document.body.appendChild(b)}b.innerHTML=`<p style="margin:0 0 10px">${esc(msg)}</p><div class="btnrow"><button type="button" class="btn" id="photoRetryGo">Zkusit znovu</button><button type="button" class="btn sec" id="photoRetryNo">Zavřít</button></div>`;b.hidden=false;b.querySelector('#photoRetryGo').onclick=()=>{b.hidden=true;const list=[...document.querySelectorAll('input[data-st-file]')];const el=(target&&list.find(n=>n.dataset.stFile===target&&n.dataset.stSrc!=='camera'))||list.find(n=>n.dataset.stSrc==='gallery')||list[0];if(el)el.click()};b.querySelector('#photoRetryNo').onclick=()=>{b.hidden=true;window.__photoBusy=false}}
 document.addEventListener('pointerdown',ev=>{const lab=ev.target.closest&&ev.target.closest('label.st-file,input[data-st-file]');if(!lab)return;window.__photoBusy=true;const dlg=$('#dlg');if(dlg&&dlg.open)dlg.dataset.picking='1'},true);
 window.addEventListener('focus',()=>{const dlg=$('#dlg');if(!dlg||dlg.dataset.picking!=='1')return;setTimeout(()=>{if(dlg.dataset.picking!=='1')return;const c=$('#cropDlg');if(c&&(c.open||c.hasAttribute('open')))return;delete dlg.dataset.picking;window.__photoBusy=false;if(!dlg.open)try{dlg.showModal()}catch(e){}try{window.__flushSwReload&&window.__flushSwReload()}catch(e){}},400)});
-document.addEventListener('change',ev=>{const el=ev.target;if(!el.dataset||!el.dataset.stFile)return;const fs=[...el.files];const target=el.dataset.stFile;el.value='';
- if(!fs.length){const dlg=$('#dlg');if(dlg)delete dlg.dataset.picking;window.__photoBusy=false;return}
+document.addEventListener('change',ev=>{const el=ev.target;if(!el.dataset||!el.dataset.stFile)return;const raw=[...el.files];const target=el.dataset.stFile;el.value='';
+ const fs=raw.filter(f=>!savedPhotoPick.has(target+'|'+photoFileKey(f)));
+ if(!raw.length){const dlg=$('#dlg');if(dlg)delete dlg.dataset.picking;window.__photoBusy=false;return}
+ if(!fs.length){const dlg=$('#dlg');if(dlg)delete dlg.dataset.picking;window.__photoBusy=false;toast('Tahle fotka už u dne je','silent');if(typeof render==='function')render();if(typeof refreshRdPhotos==='function')refreshRdPhotos();return}
  const d=ensureCropDlg();if(!d.open){d.innerHTML=cropShell('Načítám fotku…');presentCrop(d)}
  enqueueCrops(fs,target)});
 document.addEventListener('input',ev=>{if(ev.target.id==='f_jobHours')stitekToggle()});
@@ -1668,9 +1681,10 @@ function entryLogged(e){return !!(e&&!e.inProgress&&(e.freeDay||num(e.totalHours
 function dayLogged(es){return (es||[]).some(entryLogged)}
 function entryOpen(e){return !!(e&&e.inProgress&&normClock(e.startTime)&&!normClock(e.endTime))}
 function dayOpen(es){return (es||[]).some(entryOpen)}
-function dayState(k,today){const es=byDate()[k]||[];
- if(dayLogged(es)){const open=dayStazkaOpen(es);return{es,mark:open?'📎?':'✓',cls:open?'warn':'ok'}}
- if(dayOpen(es))return{es,mark:'',cls:'part'};
+function dayState(k,today){const es=byDate()[k]||[];const miss=k<=today&&dayStazkaOpen(es);
+ if(dayLogged(es))return{es,mark:miss?'📎?':'✓',cls:miss?'warn':'ok'}
+ if(dayOpen(es))return{es,mark:miss?'📎?':'',cls:miss?'warn':'part'};
+ if(miss)return{es,mark:'📎?',cls:'warn'};
  if(k<today&&!isWeekend(k)&&!holidayName(k))return{es,mark:'!',cls:'miss'};return{es,mark:'',cls:''}}
 function weekStrip(today){const d=parseISO(today),mon=addDays(today,-((d.getDay()+6)%7));let h='',sum=0,sumV=0;
  for(let i=0;i<7;i++){const k=addDays(mon,i),st=dayState(k,today),hrs=st.es.reduce((t,e)=>t+num(e.totalHours),0),ty=st.es[0]?dayType(st.es[0]):'';sum+=hrs;sumV+=st.es.reduce((t,e)=>t+calc(e).all,0);
@@ -1679,11 +1693,13 @@ function weekStrip(today){const d=parseISO(today),mon=addDays(today,-((d.getDay(
   const label=logged?(hrs?fmtH(hrs)+' h':(ty==='Volno'?'Volno':ty.slice(0,4)+'.')):(dayOpen(st.es)?'Rozpracováno':(k<=today?'—':''));
   h+=`<button class="wd ${st.cls} ${k===today?'today':''} ${k===dnesDay()?'picked':''} ${holidayName(k)?'hol':''}" data-act="dPick" data-date="${k}" aria-label="${DOW_FULL[parseISO(k).getDay()]} ${dm(k)}"><b>${DOW[parseISO(k).getDay()].replace(/^./,c=>c.toUpperCase())}</b><span>${dm(k)}</span><strong>${label}</strong><i>${st.mark}${fly?'<em class="plane">✈</em>':''}</i></button>`}
  const wot=(state.entries||[]).reduce((t,e)=>e&&e.date&&weekMonday(e.date)===mon?r2(t+entryOt(e)):t,0);
- return `<div class="weekstrip">${h}</div><p class="muted dn-sub">Týden zatím: ${fmtH(sum)} h · přesčas ${fmtH(wot)} h · ${cash(sumV)}</p>`}
+ const miss=weekStazkaMissing(today),span=`${dm(mon)}–${dm(addDays(mon,6))}`;
+ const missNote=miss.length?`<p class="muted dn-sub">V tomto týdnu (${span}) chybí stazka: ${miss.map(k=>DOW[parseISO(k).getDay()]+' '+dm(k)).join(', ')}</p>`:'';
+ return `<div class="weekstrip">${h}</div><p class="muted dn-sub">Týden zatím: ${fmtH(sum)} h · přesčas ${fmtH(wot)} h · ${cash(sumV)}</p>${missNote}`}
 function reminders(today){const out=[],ym=today.slice(0,7),bd=byDate();
- const seenD=new Set();const noPh=state.entries.filter(e=>{if(!e.date||!e.date.startsWith(ym)||e.date>today||seenD.has(e.date)||!dayStazkaOpen(byDate()[e.date]||[]))return false;seenD.add(e.date);return true}).sort((a,b)=>a.date.localeCompare(b.date));
- for(const e of noPh.slice(0,3))out.push(`<button class="rem warn" data-act="dCal" data-date="${e.date}">📎 ${DOW[parseISO(e.date).getDay()]} ${dm(e.date)} – chybí stazka</button>`);
- if(noPh.length>3)out.push(`<p class="muted">…a dalších ${noPh.length-3} dní bez stazky</p>`);
+ const wb=weekBounds(today),span=`${dm(wb.mon)}–${dm(wb.sun)}`,noPh=weekStazkaMissing(today);
+ for(const date of noPh.slice(0,3))out.push(`<button class="rem warn" data-act="dCal" data-date="${date}">📎 ${DOW[parseISO(date).getDay()]} ${dm(date)} – v tomto týdnu (${span}) chybí stazka</button>`);
+ if(noPh.length>3)out.push(`<p class="muted">…a dalších ${noPh.length-3} dní bez stazky v tomto týdnu (${span})</p>`);
  const miss=[];for(let k=ym+'-01';k<today;k=addDays(k,1))if(!dayLogged(bd[k])&&!dayOpen(bd[k])&&!isWeekend(k)&&!holidayName(k))miss.push(k);
  if(miss.length)out.push(`<button class="rem miss" data-act="dPick" data-date="${miss[0]}">❗ Nezapsáno: ${miss.slice(0,5).map(dm).join(', ')}${miss.length>5?' …':''} (${miss.length} ${pl(miss.length,'den','dny','dní')})</button>`);
  for(let i=1;i<=14;i++){const k=addDays(today,i),h=holidayName(k);if(h){out.push(`<div class="rem hol">🎉 ${DOW[parseISO(k).getDay()]} ${dm(k)} svátek – ${esc(h)}${i===1?' (zítra)':' (za '+i+' dní)'}</div>`);break}}
@@ -1740,15 +1756,17 @@ function hoursOverview(date,es){const stack=dayStackHTML(date,es);if(stack)retur
  const when=(showIn||showOut)?`${showIn?hm(showIn):'—'}–${showOut?hm(showOut):'—'}`:'—–—';
  const lunchH=saved.length?num((saved.find(e=>num(e.totalHours)>0)||saved[0]).lunchHours):(mine&&rd.touched?num(rd.lunch):0);const lunchLine=lunchBreakLabel(lunchH);
  const targetNote=typeof rdTarget==='function'?rdTarget(es):null;const noteSrc=mine&&rd.noteTouched?String($('#rd_note')?$('#rd_note').value:(rd.note||'')):(targetNote&&targetNote.note||'');const noteMachine=mine?String(rd.machine||''):(targetNote&&targetNote.machine||'');const paper=composePaperNote(noteSrc,noteMachine);const crane=esc(noteMachine||(saved.find(e=>e.machine)||{}).machine||'');
- const photos=typeof dayHasStazka==='function'&&dayHasStazka(es);
+ const ph=typeof dayStazkaPhotos==='function'?dayStazkaPhotos(date,es):[];
+ const photos=ph.length>0;
  const skip=!!(rd&&rd.date===date&&rd.skip);
- const staz=photos?'<span class="staz-ok">Stazka ✓</span>':(skip?'<span>Bez stazky</span>':'<span>Stazka chybí</span>');
+ const thumb=ph[0]?`<img class="staz-mini" data-photo="${esc(ph[0].id)}" alt="Stazka">`:'';
+ const staz=photos?`${thumb}<span class="staz-ok">Stazka ✓</span>`:(skip?'<span>Bez stazky</span>':'<span>Stazka chybí</span>');
  const savedDay=saved.length&&!draft;
  const finishing=!!(openE&&showIn&&!showOut&&!savedDay);
  const go=finishing?'Doplnit odchod':(savedDay||showIn||showOut?'Upravit docházku':'Zadat docházku');
  const box=photos?'':stazToggleHTML(date,es);
  const split=payEntries?paySplitHTML(dayPaySpec(payEntries),lunchLine):'';
- return `<div class="ov ov-hours"><button type="button" class="ov-hit" data-act="quickDay" data-date="${date}"><div class="ov-h"><span>Docházka</span><i class="${savedDay?'done':(finishing?'part':'part')}">${savedDay?'uloženo':(finishing?'Rozpracováno':'neuloženo')}</i></div><p class="ov-when">${esc(when)}</p>${split||(hourLine?`<p class="ov-meta">${esc(hourLine)}</p>`:'')}${!split&&lunchLine?`<p class="ov-meta">Z toho oběd: ${esc(lunchLine)}</p>`:''}${paper?`<p class="ov-meta ov-note">${esc(paper)}</p>`:''}<p class="ov-meta">${crane?`Jeřáb ${crane}`:'Jeřáb —'}</p><p class="ov-meta">${staz}</p></button><div class="ov-payrow">${box}</div><button type="button" class="btn ov-go" data-act="quickDay" data-date="${date}">${go}</button></div>`}
+ return `<div class="ov ov-hours"><button type="button" class="ov-hit" data-act="quickDay" data-date="${date}"><div class="ov-h"><span>Docházka</span><i class="${savedDay?'done':(finishing?'part':'part')}">${savedDay?'uloženo':(finishing?'Rozpracováno':'neuloženo')}</i></div><p class="ov-when">${esc(when)}</p>${split||(hourLine?`<p class="ov-meta">${esc(hourLine)}</p>`:'')}${!split&&lunchLine?`<p class="ov-meta">Z toho oběd: ${esc(lunchLine)}</p>`:''}${paper?`<p class="ov-meta ov-note">${esc(paper)}</p>`:''}<p class="ov-meta">${crane?`Jeřáb ${crane}`:'Jeřáb —'}</p><p class="ov-meta ov-staz">${staz}</p></button><div class="ov-payrow">${box}</div><button type="button" class="btn ov-go" data-act="quickDay" data-date="${date}">${go}</button></div>`}
 const PLACE_SMALL=new Set(['nad','pod','u','v','ve','na','při','a','za']);
 const PLACE_ABBR={hk:'HK'};
 function foldPlace(s){return String(s||'').trim().toLocaleLowerCase('cs').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ')}
@@ -1962,8 +1980,11 @@ function refreshRdPhotos(){if(!rd||!$('#rdPhotos'))return;const es=byDate()[rd.d
 function dayTiles(date){return typeof quickButtons==='function'?quickButtons([date],{tilesOnly:1,compact:1}):''}
 function gapBounds(){const today=todayISO(),d=parseISO(today),start=new Date(d.getFullYear(),d.getMonth()-1,1);return {from:iso(start.getFullYear(),start.getMonth(),1),today}}
 function dayCestakOpen(es){es=es||[];if(!es.some(e=>num(e.jobHours)>0)||es.some(e=>e.noCestak))return false;const claim=es.find(e=>typeof travelClaim==='function'&&travelClaim(e));if(!claim)return true;return typeof cestakPartial==='function'&&cestakPartial(claim)}
-function gapDates(kind){const b=gapBounds(),out=[];for(let k=b.from;k<b.today;k=addDays(k,1)){const es=byDate()[k]||[];if(kind==='cestak'?dayCestakOpen(es):dayStazkaOpen(es))out.push(k)}return out}
-function gapWarnHTML(){const s=gapDates('stazka').length,c=gapDates('cestak').length;if(!s&&!c)return '';const btn=(kind,n,label)=>n?`<button type="button" class="gap-btn" data-act="gapList" data-kind="${kind}">⚠ ${label}: ${n} ${pl(n,'den','dny','dní')}</button>`:'';return `<div class="gap-strip">${btn('stazka',s,'Chybí stazka')}${btn('cestak',c,'Chybí cesťák')}</div>`}
+function weekBounds(today){const d=parseISO(today),mon=addDays(today,-((d.getDay()+6)%7));return {mon,sun:addDays(mon,6)}}
+function missingStazkaDays(from,to){const today=todayISO(),end=!to||to>today?today:to,out=[];if(!from||!end||from>end)return out;for(let k=from;k<=end;k=addDays(k,1))if(dayStazkaOpen(byDate()[k]||[]))out.push(k);return out}
+function weekStazkaMissing(today){const b=weekBounds(today);return missingStazkaDays(b.mon,b.sun)}
+function gapDates(kind){const b=gapBounds();if(kind!=='cestak')return missingStazkaDays(b.from,addDays(b.today,-1));const out=[];for(let k=b.from;k<b.today;k=addDays(k,1)){if(dayCestakOpen(byDate()[k]||[]))out.push(k)}return out}
+function gapWarnHTML(){const b=gapBounds(),s=gapDates('stazka').length,c=gapDates('cestak').length;if(!s&&!c)return '';const btn=(kind,n,label)=>n?`<button type="button" class="gap-btn" data-act="gapList" data-kind="${kind}">⚠ ${label}: ${n} ${pl(n,'den','dny','dní')}</button>`:'';return `<div class="gap-strip">${btn('stazka',s,'Chybí stazka od '+dm(b.from)+' do včera')}${btn('cestak',c,'Chybí cesťák od '+dm(b.from)+' do včera')}</div>`}
 function gapLine(k){const es=byDate()[k]||[],e=es.find(x=>num(x.jobHours)>0)||es[0]||{},d=parseISO(k);const who=[typeof entryCustomer==='function'?entryCustomer(e):'',typeof entryPlace==='function'?entryPlace(e):(e.place||(e.travel&&e.travel.to)||'')].filter(Boolean).join(' · ')||'Zakázka';const h=es.reduce((s,x)=>s+num(x.jobHours),0);return `<button type="button" class="gap-day" data-act="gapOpen" data-date="${k}" data-kind="x"><b>${DOW_FULL[d.getDay()]} ${fmtDate(k)}</b><small>${esc(who)} · ${fmtH(h)} h</small></button>`}
 function openGapList(kind){const dates=gapDates(kind==='cestak'?'cestak':'stazka'),title=kind==='cestak'?'Chybí cesťák':'Chybí stazka';const rows=dates.map(k=>gapLine(k).replace('data-kind="x"',`data-kind="${kind}"`)).join('')||'<p class="muted">Nic nechybí.</p>';$('#dlg').classList.remove('qdlg');$('#dlg').classList.add('tripdlg');$('#dlg').innerHTML=`<div class="dlg-head"><h2>${title}</h2><button type="button" data-act="close" aria-label="Zavřít">✕</button></div><div class="dlg-body">${rows}</div><div class="dlg-foot"><button type="button" class="btn sec" data-act="close">Zavřít</button></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
 function openGapDay(date,kind){if($('#dlg').open)$('#dlg').close();const d=parseISO(date);Y=d.getFullYear();M=d.getMonth();sel=d.getDate();dnesDate=date===todayISO()?null:date;view='dnes';render();if(kind==='cestak')openQuickCestak(date);else openQuickDay(date)}
@@ -3237,7 +3258,7 @@ document.addEventListener('click',ev=>{
   if(act==='photoMenu'||act==='entryMenu'){ev.stopPropagation();toggleDotMenu(a);return}
   if(act==='add')return openQuick([a.dataset.date]);
   if(act==='full'){if($('#dlg').open)$('#dlg').close();return openForm(null,a.dataset.date)}
-  if(act==='qDepo'){const ds=String(a.dataset.dates||'').split(',').filter(Boolean);if(ds.length<=1)return openQuickDay(ds[0]||iso(Y,M,sel));return quickAdd('depo',ds)}
+  if(act==='qDepo'){const ds=String(a.dataset.dates||'').split(',').filter(Boolean);return quickAdd('depo',ds.length?ds:[iso(Y,M,sel)])}
   if(act==='qVac')return quickAdd('vac',a.dataset.dates.split(','));
   if(act==='qSick')return quickAdd('sick',a.dataset.dates.split(','));
   if(act==='qDpn')return quickAdd('dpn',a.dataset.dates.split(','));
@@ -3426,7 +3447,7 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__
 }
 const loaded=loadData();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(APPF.onboarding&&!(state.profile&&String(state.profile.name||'').trim())&&view==='dnes')view='settings';if(migratePlaces())saveData(false);if(typeof absorbCranes==='function')absorbCranes();polishStoredPlaces();syncSoundFromProfile();initialMonth();render();
 /* Každá verze s viditelnou změnou dostane vlastní krátkou položku. Čistě technická oprava novinku nepotřebuje. Bez sazeb a částek. Pořadí id: 2026-12-04 < 2026-12-04b < další. */
-const NEWS=[{id:'2026-12-05i',title:'Co je nového',lines:['Fotka stazky z galerie se po oříznutí zase uloží.']},{id:'2026-12-05h',title:'Co je nového',lines:['Fotka stazky z galerie se po výběru hned ukáže. Když se nepodaří, můžeš to zkusit znovu.']},{id:'2026-12-05g',title:'Co je nového',lines:['Na Dnes je rozpis výdělku po řádcích, každá položka zvlášť.']},{id:'2026-12-05f',title:'Co je nového',lines:['V novém cesťáku je cíl prázdný. Místo vyber z nabídky, ať se spočítají kilometry.']},{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
+const NEWS=[{id:'2026-12-05j',title:'Co je nového',lines:['Depo na Dnes hned zapíše den a zůstane na Dnes.','Po uložení fotky se hned ukáže malý náhled a stejná fotka se neuloží podruhé.','Chybějící stazky v týdnu a v připomínkách počítají stejné dny a je u nich napsané, které.']},{id:'2026-12-05i',title:'Co je nového',lines:['Fotka stazky z galerie se po oříznutí zase uloží.']},{id:'2026-12-05h',title:'Co je nového',lines:['Fotka stazky z galerie se po výběru hned ukáže. Když se nepodaří, můžeš to zkusit znovu.']},{id:'2026-12-05g',title:'Co je nového',lines:['Na Dnes je rozpis výdělku po řádcích, každá položka zvlášť.']},{id:'2026-12-05f',title:'Co je nového',lines:['V novém cesťáku je cíl prázdný. Místo vyber z nabídky, ať se spočítají kilometry.']},{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
 let newsCloud='';
 function newsIdCmp(a,b){a=String(a||'');b=String(b||'');return a<b?-1:a>b?1:0}
 function newsMax(ids){let m='';for(const id of ids||[]){const s=String(id||'').trim();if(s&&newsIdCmp(s,m)>0)m=s}return m}
