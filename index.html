@@ -411,6 +411,8 @@ dialog.tripdlg .dlg-body.rd-body{padding-bottom:96px}
 .staz-oneline .btnrow{margin:0;flex:1 1 auto}
 .staz-oneline .st-skip{margin:0}
 .avg-save{display:flex;gap:8px;align-items:center}.avg-save input{flex:1;min-width:0;min-height:44px}.avg-save .btn{flex:0 0 auto;min-height:44px;white-space:nowrap}
+#avgQuarter{width:100%;min-height:44px;border:1px solid #d3e2f4;border-radius:8px;padding:8px 10px;background:#fff}
+.avg-status{margin:8px 0 0}.avg-confirm{margin:8px 0 0}
 .rd-skips{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:8px}
 .rd-skips .st-skip{margin:0}
 .rd-note{display:block;margin:12px 0 4px}
@@ -612,7 +614,7 @@ body,button,a,label,span,b,p,h1,h2,h3,li{-webkit-user-select:none;user-select:no
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1"><input type="file" id="bakFile" accept=".json,.zip,application/json,application/zip" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" tabindex="-1">
 
 <script type="application/json" id="seedData">{"version": 3, "entries": [], "rates": {"job": 0, "base": 0, "ot": 0, "weekend": 0, "dietShort": 155, "dietMid": 236, "dietLong": 370}, "profile": {}, "travelOrders": {}, "payslips": []}</script>
-<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.69";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__photoBusy||(window.__updateWouldDrop&&window.__updateWouldDrop()))}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
+<script>window.APP_PWA=true;if(!window.APP_VERSION)window.APP_VERSION="2026-12-02.70";if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(!d||d.type!=='sw-update')return;const port=ev.ports&&ev.ports[0];let drop=false;try{drop=!!(window.__photoBusy||(window.__updateWouldDrop&&window.__updateWouldDrop()))}catch(e){}if(drop){window.__swHold=true;if(port)port.postMessage('hold');return}if(window.__reloadForUpdate){if(port)port.postMessage('hold');window.__reloadForUpdate();return}if(port)port.postMessage('go')});const APPF=window.APP_PROFILE||{};window.KOLEGA_ACCESS=true;/* Zapnuto po supabase/kolega_access.sql, hooku a SMTP. */const lsp=k=>(APPF.storagePrefix||'mojeDochazka')+(k?'.'+k:'');/* Procedural UI sounds + optional ambient music (Web Audio, no external files). */
 (function(){
  const OLD_DEF_VOL=.45, DEF={soundFx:true,soundMusic:false,soundVol:.7};
  let ctx=null,master=null,comp=null,musicGain=null,musicTimer=null,musicOn=false,chordI=0;
@@ -2498,21 +2500,74 @@ function monthEvalOf(ym){
 }
 function clampEval(v,max,fallback){if(v==null||v==='')return fallback;return Math.max(0,Math.min(max,Math.round(num(v))))}
 function workFund(y,m){const n=new Date(y,m+1,0).getDate();let days=0;for(let d=1;d<=n;d++){const k=iso(y,m,d);if(isWeekend(k)||holidayName(k))continue;days++}return{days,hours:days*8}}
-function wageMonth(y,m,maxDay){
+function qKey(y,m){return y+'-Q'+(Math.floor(Math.max(0,Math.min(11,+m||0))/3)+1)}
+function qLabel(qk){const hit=String(qk||'').match(/^(\d{4})-Q([1-4])$/);if(!hit)return String(qk||'');const span={1:'led–bře',2:'dub–čer',3:'čvc–zář',4:'říj–pro'}[hit[2]];return 'Q'+hit[2]+' '+hit[1]+' ('+span+')'}
+function qShort(qk){const hit=String(qk||'').match(/^(\d{4})-Q([1-4])$/);return hit?'Q'+hit[2]+' '+hit[1]:String(qk||'')}
+function prevQKey(qk){const hit=String(qk||'').match(/^(\d{4})-Q([1-4])$/);if(!hit)return '';let y=+hit[1],q=+hit[2]-1;if(q<1){q=4;y--}return y+'-Q'+q}
+function qMonthList(qk){const hit=String(qk||'').match(/^(\d{4})-Q([1-4])$/);if(!hit)return [];const y=+hit[1],start=(+hit[2]-1)*3;return [0,1,2].map(i=>({y,m:start+i}))}
+let avgQuarterSel='';
+function avgQuarterBook(){
+ state.profile=state.profile||{};
+ const book=state.profile.avgHourlyByQuarter&&typeof state.profile.avgHourlyByQuarter==='object'?state.profile.avgHourlyByQuarter:{};
+ if(!(num(book['2026-Q4'])>0)&&num(state.profile.avgHourlyWage)>0){book['2026-Q4']=num(state.profile.avgHourlyWage);state.profile.avgHourlyByQuarter=book;saveData(false)}
+ else state.profile.avgHourlyByQuarter=book;
+ return book;
+}
+function confirmedAvg(qk){const book=avgQuarterBook();const v=num(book[qk]);return v>0?v:0}
+function wageMonthCore(y,m,maxDay){
  const spec=craneSpec(),fund=workFund(y,m),ev=monthEvalOf(ymKey(y,m)),osobni=pointsPay(ev.points);
- let worked=0,leave=0,wkH=0,holH=0,jobH=0,alvH=0,comH=0,diet=0,cost=0,vacH=0,sickH=0,hours40=0,hours70=0,subDays=0;
+ let worked=0,leave=0,wkH=0,holH=0,jobH=0,alvH=0,comH=0,diet=0,cost=0,vacH=0,sickH=0,hours40=0,hours70=0,subDays=0,days=0;
+ const seen=new Set();
  for(const e of monthEntries(y,m)){
   if(maxDay&&+String(e.date||'').slice(8)>maxDay)continue;
   const c=calc(e),com=Math.min(num(e.commuteHours),num(e.baseHours)),h=num(e.totalHours),cat=entryCrane(e);
   worked+=h;leave+=num(e.vacationHours)+num(e.sickHours);wkH+=num(e.weekendHours);
-  if(h>0){if(cat==='40-60')hours40+=h;else hours70+=h;if(cat!==spec.id)subDays++}
+  if(h>0){if(!seen.has(e.date)){seen.add(e.date);days++}if(cat==='40-60')hours40+=h;else hours70+=h;if(cat!==spec.id)subDays++}
   if(holidayName(e.date)&&h>0)holH+=h;
   jobH+=num(e.jobHours);alvH+=r2(num(e.baseHours)-com);comH+=com;diet+=c.diet;cost+=c.c.sum;vacH+=num(e.vacationHours);sickH+=num(e.sickHours);
  }
  worked=r2(worked);leave=r2(leave);wkH=r2(wkH);holH=r2(holH);hours40=r2(hours40);hours70=r2(hours70);
  const otH=r2(Math.min(worked,Math.max(0,worked+leave-fund.hours)));
- const avgSet=num(P()&&P().avgHourlyWage),avg=avgSet>0?avgSet:(fund.hours>0?(spec.base+osobni)/fund.hours:0);
- const otPay=otH*spec.ot,wkPay=wkH*avg*0.10,holPay=holH*avg*1.00;
+ const otPay=otH*spec.ot;
+ return{spec,fund,ev,osobni,worked,leave,wkH,holH,jobH:r2(jobH),alvH:r2(alvH),comH:r2(comH),vacH:r2(vacH),sickH:r2(sickH),hours40,hours70,subDays,otH,otPay,diet:r2(diet),cost:r2(cost),days,coreGross:spec.base+osobni+otPay};
+}
+function quarterEarn(qk){
+ let gross=0,hours=0,days=0,complete=true;
+ for(const {y,m} of qMonthList(qk)){
+  const slip=payslips().find(p=>p&&p.period===ymKey(y,m));
+  if(slip&&num(slip.gross)>0&&num(slip.hours)>0){gross+=num(slip.gross);hours+=num(slip.hours);days+=num(slip.daysWorked)||0;continue}
+  if(wageOn(y,m)){const core=wageMonthCore(y,m);gross+=core.coreGross;hours+=core.worked;days+=core.days;continue}
+  const worked=monthEntries(y,m).reduce((t,e)=>t+num(e.totalHours),0);
+  if(worked>0)complete=false;
+ }
+ return{gross:r2(gross),hours:r2(hours),days,complete};
+}
+function latestConfirmedBefore(qk){
+ const book=avgQuarterBook();
+ const keys=Object.keys(book).filter(k=>/^\d{4}-Q[1-4]$/.test(k)&&k<qk&&num(book[k])>0).sort();
+ return keys.length?num(book[keys[keys.length-1]]):0;
+}
+function resolveAvg(y,m,core){
+ const q=qKey(y,m),confirmed=confirmedAvg(q);
+ if(confirmed>0)return{avg:confirmed,avgSource:'confirmed',avgQuarter:q};
+ const prev=quarterEarn(prevQKey(q));
+ if(prev.complete&&prev.hours>=160&&prev.gross>0)return{avg:prev.gross/prev.hours,avgSource:'estimate',avgQuarter:q};
+ const earlier=latestConfirmedBefore(q);
+ if(earlier>0)return{avg:earlier,avgSource:'estimate',avgQuarter:q};
+ const fundH=core&&core.fund?core.fund.hours:0,base=core&&core.spec?core.spec.base:0,osobni=core?core.osobni:0;
+ return{avg:fundH>0?(base+osobni)/fundH:0,avgSource:'auto',avgQuarter:q};
+}
+function avgNote(w){
+ const rate=(Math.round(num(w.avg)*100)/100).toLocaleString('cs-CZ')+' Kč/h';
+ if(w.avgSource==='confirmed')return 'Průměrný hodinový výdělek '+rate+' · potvrzeno pro '+qShort(w.avgQuarter);
+ if(w.avgSource==='estimate')return 'Průměrný hodinový výdělek '+rate+' · orientační odhad pro '+qShort(w.avgQuarter)+' (potvrď po výplatnici)';
+ return 'Průměrný hodinový výdělek '+rate+' · základ a osobní / fond';
+}
+function wageMonth(y,m,maxDay){
+ const core=wageMonthCore(y,m,maxDay),spec=core.spec,fund=core.fund,ev=core.ev,osobni=core.osobni;
+ const worked=core.worked,leave=core.leave,wkH=core.wkH,holH=core.holH,jobH=core.jobH,alvH=core.alvH,comH=core.comH,diet=core.diet,cost=core.cost,vacH=core.vacH,sickH=core.sickH,hours40=core.hours40,hours70=core.hours70,subDays=core.subDays,otH=core.otH,otPay=core.otPay;
+ const resolved=resolveAvg(y,m,core),avg=resolved.avg,avgSource=resolved.avgSource,avgQuarter=resolved.avgQuarter,avgSet=avgSource==='confirmed';
+ const wkPay=wkH*avg*0.10,holPay=holH*avg*1.00;
  let topUp=0,regHigher=0,otHigher=0;
  if(spec.id==='40-60'&&hours70>0&&worked>0&&fund.hours>0){
   const regularWorked=Math.max(0,worked-otH);
@@ -2523,7 +2578,7 @@ function wageMonth(y,m,maxDay){
  const gross=Math.round(spec.base+osobni+otPay+wkPay+holPay+topUp);
  const tax=netFromGross(gross,y,childCount());
  const cestak=r2(diet+cost);
- return{spec,fund,ev,osobni,worked,leave,wkH,holH,jobH:r2(jobH),alvH:r2(alvH),comH:r2(comH),vacH:r2(vacH),sickH:r2(sickH),hours40,hours70,subDays,topUp,regHigher:r2(regHigher),otHigher:r2(otHigher),otH,avg,avgSet:avgSet>0,otPay,wkPay,holPay,gross,tax,diet:r2(diet),cost:r2(cost),cestak,cista:tax.cista,account:r2(tax.cista+cestak)}
+ return{spec,fund,ev,osobni,worked,leave,wkH,holH,jobH:r2(jobH),alvH:r2(alvH),comH:r2(comH),vacH:r2(vacH),sickH:r2(sickH),hours40,hours70,subDays,topUp,regHigher:r2(regHigher),otHigher:r2(otHigher),otH,avg,avgSet,avgSource,avgQuarter,otPay,wkPay,holPay,gross,tax,diet:r2(diet),cost:r2(cost),cestak,cista:tax.cista,account:r2(tax.cista+cestak)}
 }
 function payCash(n,y,m){if(ui.hide)return '••••';if(wageOn(y,m))return plainCash(n);return cash(n)}
 function payLine(label,value){return `<div class="pay-line"><span>${label}</span><b>${value}</b></div>`}
@@ -2575,7 +2630,7 @@ function wageMonthHTML(y,m){
  ${(w.hours40>0&&w.hours70>0)||w.subDays?`<p class="wage-note">Jeřáb 70–130 t: ${fmtH(w.hours70)} h · Jeřáb 40–60 t: ${fmtH(w.hours40)} h</p>`:''}
  ${row('Základní mzda',w.spec.base)}${row('Osobní ohodnocení · '+w.ev.points+' b.',w.osobni)}${row('Přesčas',w.otPay)}${row('Příplatek víkend',w.wkPay)}${row('Příplatek svátek',w.holPay)}${w.topUp>0?row('Doplatek za zástup (70–130 t)',w.topUp):''}
  <div class="pay-row total"><span>Hrubá mzda</span><b>${hide?'••••':plainCash(w.gross)}</b></div>
- <p class="wage-note">Průměrný hodinový výdělek ${hide?'••••':(Math.round(w.avg*100)/100).toLocaleString('cs-CZ')+' Kč/h'}${w.avgSet?' z Nastavení':' · základ a osobní / fond'}.</p>
+ <p class="wage-note">${hide?'Průměrný hodinový výdělek ••••':esc(avgNote(w))}.</p>
  <details class="wage-more"><summary>Čistá mzda ${hide?'••••':plainCash(w.cista)}</summary>
  ${row('Sociální pojištění',t.soc)}${row('Zdravotní pojištění',t.zdr)}${row('Daň',t.dan)}${t.bonus?row('Daňový bonus',t.bonus):''}${row('Sleva na děti',t.sleva)}
  <p class="muted" style="margin:8px 0 0">Počet dětí (daňové zvýhodnění)</p>${kidsToggleHTML()}
@@ -3133,7 +3188,7 @@ function deleteCraneRow(i){const b=absorbCranes();i=+i;if(!b.items[i])return;b.h
 
 function renderSettings(){
  const r=R(),p=P(),b=balances();const vd=r2(b.vac/8);
- const ownCloud=()=>{try{return JSON.parse(localStorage.getItem(lsp('cloud'))||'{}')||{}}catch(e){return{}}};const cloudPanel=APPF.allowCloudKeys?`<details class="panel adv"><summary>Pro pokročilé</summary><h2>Vlastní cloud</h2><p class="muted">Volitelné. Bez klíče je synchronizace i ukládání fotek do cloudu vypnuté. Po uložení klíče stránku obnov.</p><div class="grid"><div class="f wide"><label for="ownCloudUrl">Supabase URL</label><input id="ownCloudUrl" value="${esc(ownCloud().url||'')}" autocomplete="off" placeholder="https://….supabase.co"></div><div class="f wide"><label for="ownCloudKey">Anon klíč</label><input id="ownCloudKey" value="${esc(ownCloud().key||'')}" autocomplete="off"></div></div></details>`:'';$('#settings').innerHTML=`<div class="settings-grid"><div class="panel" style="grid-column:1/-1"><h2>Mzda od prosince 2026</h2><p class="muted">Od prosince 2026 platí mzdová směrnice. Jeřáb a počet dětí se uloží hned po klepnutí.</p><p style="margin:10px 0 0"><b>Hlavní jeřáb</b> <span class="muted">(výchozí kategorie)</span></p>${craneToggleHTML()}${wageCatOverviewHTML()}<p style="margin:10px 0 0"><b>Počet dětí (daňové zvýhodnění)</b></p>${kidsToggleHTML()}<div class="f" style="margin-top:10px"><label for="avgHourlyWage">Průměrný hodinový výdělek (Kč/h)</label><div class="avg-save"><input id="avgHourlyWage" inputmode="decimal" autocomplete="off" value="${esc(avgHourlyFieldValue(p.avgHourlyWage))}" placeholder="prázdné = základ a osobní / fond"><button type="button" class="btn" data-act="avgHourlySave">Uložit</button></div></div><p class="muted">Prázdné pole se počítá automaticky (základ + osobní / fond měsíce). Vyplň jen když chceš použít přesný průměr z výplatní pásky.</p></div>
+ const ownCloud=()=>{try{return JSON.parse(localStorage.getItem(lsp('cloud'))||'{}')||{}}catch(e){return{}}};const cloudPanel=APPF.allowCloudKeys?`<details class="panel adv"><summary>Pro pokročilé</summary><h2>Vlastní cloud</h2><p class="muted">Volitelné. Bez klíče je synchronizace i ukládání fotek do cloudu vypnuté. Po uložení klíče stránku obnov.</p><div class="grid"><div class="f wide"><label for="ownCloudUrl">Supabase URL</label><input id="ownCloudUrl" value="${esc(ownCloud().url||'')}" autocomplete="off" placeholder="https://….supabase.co"></div><div class="f wide"><label for="ownCloudKey">Anon klíč</label><input id="ownCloudKey" value="${esc(ownCloud().key||'')}" autocomplete="off"></div></div></details>`:'';$('#settings').innerHTML=`<div class="settings-grid"><div class="panel" style="grid-column:1/-1"><h2>Mzda od prosince 2026</h2><p class="muted">Od prosince 2026 platí mzdová směrnice. Jeřáb a počet dětí se uloží hned po klepnutí.</p><p style="margin:10px 0 0"><b>Hlavní jeřáb</b> <span class="muted">(výchozí kategorie)</span></p>${craneToggleHTML()}${wageCatOverviewHTML()}<p style="margin:10px 0 0"><b>Počet dětí (daňové zvýhodnění)</b></p>${kidsToggleHTML()}${avgHourlySettingsHTML()}</div>
  <div class="panel" style="grid-column:1/-1"><h2>Stravné (diety)</h2><div class="grid" style="margin-top:12px">${RATE_F.filter(([k])=>k.startsWith('diet')).map(([k,l])=>rateFieldHTML(k,l,r)).join('')}</div><p class="muted">Stravné platí i od prosince 2026. Uloží se tlačítkem Uložit nastavení.</p></div>
  <details class="panel adv" id="setupBlock"><summary>Staré hodinové sazby (do listopadu 2026)</summary><p class="muted">Tyhle sazby platí jen pro měsíce před prosincem 2026. Nechávám je kvůli historii. Dojíždění = sazba Alvian a není přesčas. Příplatek přesčas je jednou, za hodiny týdne přes 40 h.</p><div class="grid" style="margin-top:12px">${RATE_F.filter(([k])=>!k.startsWith('diet')).map(([k,l])=>rateFieldHTML(k,l,r)).join('')}</div></details>
  <div class="panel"><div class="detail-label">DOVOLENÁ</div><div class="bal">${fmtH(b.vac)} h</div><p class="muted">Stará ${fmtH(b.old)} h · nová ${fmtH(b.nw)} h · letos ${fmtH(b.usedOld+b.usedNew)} h${b.planned?`, z toho plán ${fmtH(b.planned)} h`:''}. Od 1. 1. +${fmtH(b.ann)} h.</p></div>
@@ -3151,14 +3206,41 @@ function renderSettings(){
  if(window.KOLEGA_ACCESS===true&&APPF.variant!=='kolega')refreshAccessPanel();
 }
 function avgHourlyFieldValue(v){if(v==null||v==='')return '';const n=num(v);if(!(n>0))return '';return n.toLocaleString('cs-CZ',{maximumFractionDigits:2})}
-function saveAvgHourly(){
- const el=$('#avgHourlyWage');if(!el)return;
- const raw=String(el.value||'').trim();
- state.profile=state.profile||{};
- if(!raw){delete state.profile.avgHourlyWage;saveData();render();toast('Průměr smazán, počítá se automaticky');return}
+function avgQuarterChoices(){
+ const now=new Date();let y=now.getFullYear(),q=Math.floor(now.getMonth()/3)+2;if(q>4){q=1;y++}
+ const out=[];let cy=2026,cq=4;
+ while(cy<y||(cy===y&&cq<=q)){out.push(cy+'-Q'+cq);cq++;if(cq>4){cq=1;cy++}}
+ const book=avgQuarterBook();
+ Object.keys(book).forEach(k=>{if(/^\d{4}-Q[1-4]$/.test(k)&&!out.includes(k))out.push(k)});
+ return out.sort();
+}
+function currentAvgQuarter(){
+ const now=new Date(),qk=qKey(now.getFullYear(),now.getMonth());
+ return qk<'2026-Q4'?'2026-Q4':qk;
+}
+function avgHourlySettingsHTML(){
+ const choices=avgQuarterChoices();
+ if(!avgQuarterSel||!choices.includes(avgQuarterSel))avgQuarterSel=currentAvgQuarter();
+ const q=avgQuarterSel,confirmed=confirmedAvg(q);
+ const months=qMonthList(q),probe=months.find(x=>wageOn(x.y,x.m))||months[0];
+ const resolved=resolveAvg(probe.y,probe.m,wageMonthCore(probe.y,probe.m));
+ const estimate=resolved.avgSource==='estimate'?resolved.avg:0;
+ const opts=choices.map(k=>`<option value="${k}" ${k===q?'selected':''}>${esc(qLabel(k))}</option>`).join('');
+ const status=confirmed>0?`<p class="muted avg-status">Potvrzeno pro ${esc(qShort(q))}.</p>`:`<p class="muted avg-status">Dokud průměr nepotvrdíš z výplatnice, použije se orientační odhad${estimate>0?' '+esc(avgHourlyFieldValue(estimate))+' Kč/h':''}.</p>`;
+ const confirmBtn=!confirmed&&estimate>0?`<button type="button" class="btn sec" data-act="avgHourlyConfirm">Potvrdit orientační</button>`:'';
+ return `<div class="f" style="margin-top:10px"><label for="avgQuarter">Čtvrtletí</label><select id="avgQuarter">${opts}</select></div>
+ <div class="f" style="margin-top:10px"><label for="avgHourlyWage">Průměrný hodinový výdělek (Kč/h)</label><div class="avg-save"><input id="avgHourlyWage" inputmode="decimal" autocomplete="off" value="${esc(confirmed>0?avgHourlyFieldValue(confirmed):'')}" placeholder="${estimate>0?'orientačně '+esc(avgHourlyFieldValue(estimate))+' Kč/h':'prázdné = základ a osobní / fond'}"><button type="button" class="btn" data-act="avgHourlySave">Uložit</button></div></div>${status}${confirmBtn?`<p class="avg-confirm">${confirmBtn}</p>`:''}<p class="muted">Prázdné pole se počítá automaticky. Vyplň jen když chceš použít přesný průměr z výplatní pásky. Uložení platí jen pro vybrané čtvrtletí.</p>`;
+}
+function saveAvgHourly(forced){
+ const q=($('#avgQuarter')&&$('#avgQuarter').value)||avgQuarterSel||currentAvgQuarter();
+ avgQuarterSel=q;
+ const el=$('#avgHourlyWage');
+ const raw=forced!=null?String(forced):String(el&&el.value||'').trim();
+ const book=avgQuarterBook();
+ if(!raw){delete book[q];if(q==='2026-Q4')delete state.profile.avgHourlyWage;saveData();render();toast('Průměr smazán, počítá se automaticky');return}
  const n=num(raw);
  if(!(n>0)){toast('Zadej průměr v Kč za hodinu.','err');return}
- state.profile.avgHourlyWage=n;saveData();render();toast('Průměrný výdělek uložen');
+ book[q]=n;if(q==='2026-Q4')state.profile.avgHourlyWage=n;saveData();render();toast('Průměrný výdělek uložen');
 }
 function saveSettings(){
  state.rates=state.rates||{};state.profile=state.profile||{};
@@ -3602,6 +3684,7 @@ document.addEventListener('click',ev=>{
   if(act==='formWageCrane'){const cat=normCrane(a.dataset.cat),hid=$('#f_crane');if(hid)hid.value=cat;document.querySelectorAll('#dlg [data-act="formWageCrane"]').forEach(b=>{const on=b.dataset.cat===cat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});return}
   if(act==='kidsSet'){setKids(a.dataset.n);return}
   if(act==='avgHourlySave'){saveAvgHourly();return}
+  if(act==='avgHourlyConfirm'){const q=($('#avgQuarter')&&$('#avgQuarter').value)||avgQuarterSel||currentAvgQuarter();const months=qMonthList(q),probe=months.find(x=>wageOn(x.y,x.m))||months[0];const resolved=resolveAvg(probe.y,probe.m,wageMonthCore(probe.y,probe.m));if(resolved.avgSource==='estimate'&&resolved.avg>0)saveAvgHourly(resolved.avg);return}
   if(act==='evalSave'){saveMonthEval(a.dataset.ym);return}
   if(act==='debtMonth'){const y=+a.dataset.y,m=+a.dataset.m;if(!isFinite(y)||m<0||m>11)return;Y=y;M=m;sel=Math.min(Math.max(sel||1,1),dim());render();const box=document.querySelector('.paid-box');if(box)box.scrollIntoView({block:'start'});return}
  if(act==='craneScope'){craneHoursScope=a.dataset.scope==='all'?'all':'month';render();const box=document.querySelector('.crane-hrs');if(box)box.scrollIntoView({block:'nearest'});return}
@@ -3694,7 +3777,7 @@ $('#today').onclick=()=>{const t=new Date();Y=t.getFullYear();M=t.getMonth();sel
 $('#addBtn').onclick=()=>openQuickDay(iso(Y,M,sel));
 $('#eye').onclick=()=>{ui.hide=!ui.hide;saveUi();render()};
 $('#mode').onchange=e=>{ui.mode=e.target.value;saveUi();render()};
-document.addEventListener('change',ev=>{const el=ev.target;if(!el||!el.dataset)return;if(el.dataset.ui==='stampRound'){ui.stampRound=[15,30,60].includes(+el.value)?+el.value:30;saveUi();if(view==='dnes')render();return}if(el.dataset.rate||el.dataset.prof||el.dataset.tpl){rememberSettingsField(el);scheduleSettingsSave();return}if(!el.dataset.sound)return;readSoundControls();writeSoundToProfile();saveUi();saveData();});
+document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.id==='avgQuarter'){avgQuarterSel=el.value;if(view==='settings')renderSettings();return}if(!el||!el.dataset)return;if(el.dataset.ui==='stampRound'){ui.stampRound=[15,30,60].includes(+el.value)?+el.value:30;saveUi();if(view==='dnes')render();return}if(el.dataset.rate||el.dataset.prof||el.dataset.tpl){rememberSettingsField(el);scheduleSettingsSave();return}if(!el.dataset.sound)return;readSoundControls();writeSoundToProfile();saveUi();saveData();});
 const _hdrMute=$('#hdrMute');if(_hdrMute)_hdrMute.addEventListener('click',ev=>{ev.preventDefault();toggleMute()});
 window.addEventListener('storage',e=>{if(e.key===LS_DATA){loadData();if(migratePlaces())saveData(false);render()}});
 
@@ -3729,7 +3812,7 @@ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();window.__
 }
 const loaded=loadData();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}if(APPF.onboarding&&!(state.profile&&String(state.profile.name||'').trim())&&view==='dnes')view='settings';if(migratePlaces())saveData(false);if(typeof absorbCranes==='function')absorbCranes();polishStoredPlaces();syncSoundFromProfile();initialMonth();render();
 /* Každá verze s viditelnou změnou dostane vlastní krátkou položku. Čistě technická oprava novinku nepotřebuje. Bez sazeb a částek. Pořadí id: 2026-12-04 < 2026-12-04b < další. */
-const NEWS=[{id:'2026-12-06a',title:'Co je nového',lines:['V Nastavení má průměrný hodinový výdělek vlastní tlačítko Uložit.']},{id:'2026-12-05z',title:'Co je nového',lines:['V Rychlé docházce jsou Bez stazky a Bez cesťáku vedle sebe.','Prázdný náhled se ukáže až po vyplnění příchodu a odchodu.']},{id:'2026-12-05y',title:'Co je nového',lines:['Mzda a bodové hodnocení jsou jen ve Statistikách, v Kalendáři už se neopakují.','Zůstatky dovolené a sick days jsou ve Statistikách hned nahoře.']},{id:'2026-12-05x',title:'Co je nového',lines:['V Nastavení jsou pole typu a SPZ jeřábu širší a lépe čitelná.','Kategorie se pozná i u jeřábů LTC a LTF.']},{id:'2026-12-05w',title:'Co je nového',lines:['V horní liště je u jména a čísla vidět výchozí kategorie jeřábu.']},{id:'2026-12-05v',title:'Co je nového',lines:['V Nastavení je přehled kategorií jeřábů a které jeřáby do nich patří.']},{id:'2026-12-05u',title:'Co je nového',lines:['U každého jeřábu se ukládá kategorie tonáže.','Depo jde uložit i bez výběru konkrétního jeřábu.','U dne od prosince uvidíš orientační hrubou mzdu a přibližnou čistou mzdu.']},{id:'2026-12-05t',title:'Co je nového',lines:['Na Dnes i ve Statistikách je hrubá mzda, čistá mzda a cesťák každý na svém řádku, ať se částka na mobilu nerozdělí.']},{id:'2026-12-05s',title:'Co je nového',lines:['V Rychlé docházce od prosince 2026 nejdřív vybereš jeřáb. Podle názvu se sama nastaví kategorie tonáže.']},{id:'2026-12-05r',title:'Co je nového',lines:['V Nastavení je nahoře mzda od prosince 2026 a zvlášť stravné. Staré hodinové sazby jsou schované v rozbalovací části.','Na Dnes u měsíce od prosince hned vidíš hrubou mzdu, čistou mzdu a cesťák.']},{id:'2026-12-05q',title:'Co je nového',lines:['U dne od prosince 2026 vybereš, na kterém jeřábu jsi jel. Předvyplní se hlavní jeřáb z Nastavení.','Když den jedeš na jiném jeřábu, uvidíš to v detailu. Měsíc ukáže hodiny podle jeřábu a případný doplatek za zástup.']},{id:'2026-12-05p',title:'Co je nového',lines:['Od prosince 2026 se mzda počítá podle nové mzdové směrnice.','V Nastavení a u měsíce vybereš kategorii jeřábu.','Na konci měsíce zadáš body osobního ohodnocení.','Čistá mzda počítá i daňové zvýhodnění na děti. Starší měsíce zůstávají beze změny.']},{id:'2026-12-05o',title:'Co je nového',lines:['Detail dne už ukazuje součet za celý den, když máš víc úseků.']},{id:'2026-12-05n',title:'Co je nového',lines:['Oprava: úprava druhého úseku dne už nepřepíše první.']},{id:'2026-12-05m',title:'Co je nového',lines:['V Rychlé docházce a na Dnes je u stazky tlačítko Smazat. Před smazáním se aplikace zeptá.']},{id:'2026-12-05l',title:'Co je nového',lines:['Stazku smažeš tlačítkem Smazat. Aplikace se před smazáním vždycky zeptá.']},{id:'2026-12-05k',title:'Co je nového',lines:['Depo den zůstane depo i po volbě Bez stazky a uložení.']},{id:'2026-12-05j',title:'Co je nového',lines:['Depo na Dnes hned zapíše den a zůstane na Dnes.','Po uložení fotky se hned ukáže malý náhled a stejná fotka se neuloží podruhé.','Chybějící stazky v týdnu a v připomínkách počítají stejné dny a je u nich napsané, které.']},{id:'2026-12-05i',title:'Co je nového',lines:['Fotka stazky z galerie se po oříznutí zase uloží.']},{id:'2026-12-05h',title:'Co je nového',lines:['Fotka stazky z galerie se po výběru hned ukáže. Když se nepodaří, můžeš to zkusit znovu.']},{id:'2026-12-05g',title:'Co je nového',lines:['Na Dnes je rozpis výdělku po řádcích, každá položka zvlášť.']},{id:'2026-12-05f',title:'Co je nového',lines:['V novém cesťáku je cíl prázdný. Místo vyber z nabídky, ať se spočítají kilometry.']},{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
+const NEWS=[{id:'2026-12-06b',title:'Co je nového',lines:['Průměrný hodinový výdělek se ukládá zvlášť pro každé čtvrtletí.','Než přijde výplatnice, použije se orientační odhad z předchozího čtvrtletí.']},{id:'2026-12-06a',title:'Co je nového',lines:['V Nastavení má průměrný hodinový výdělek vlastní tlačítko Uložit.']},{id:'2026-12-05z',title:'Co je nového',lines:['V Rychlé docházce jsou Bez stazky a Bez cesťáku vedle sebe.','Prázdný náhled se ukáže až po vyplnění příchodu a odchodu.']},{id:'2026-12-05y',title:'Co je nového',lines:['Mzda a bodové hodnocení jsou jen ve Statistikách, v Kalendáři už se neopakují.','Zůstatky dovolené a sick days jsou ve Statistikách hned nahoře.']},{id:'2026-12-05x',title:'Co je nového',lines:['V Nastavení jsou pole typu a SPZ jeřábu širší a lépe čitelná.','Kategorie se pozná i u jeřábů LTC a LTF.']},{id:'2026-12-05w',title:'Co je nového',lines:['V horní liště je u jména a čísla vidět výchozí kategorie jeřábu.']},{id:'2026-12-05v',title:'Co je nového',lines:['V Nastavení je přehled kategorií jeřábů a které jeřáby do nich patří.']},{id:'2026-12-05u',title:'Co je nového',lines:['U každého jeřábu se ukládá kategorie tonáže.','Depo jde uložit i bez výběru konkrétního jeřábu.','U dne od prosince uvidíš orientační hrubou mzdu a přibližnou čistou mzdu.']},{id:'2026-12-05t',title:'Co je nového',lines:['Na Dnes i ve Statistikách je hrubá mzda, čistá mzda a cesťák každý na svém řádku, ať se částka na mobilu nerozdělí.']},{id:'2026-12-05s',title:'Co je nového',lines:['V Rychlé docházce od prosince 2026 nejdřív vybereš jeřáb. Podle názvu se sama nastaví kategorie tonáže.']},{id:'2026-12-05r',title:'Co je nového',lines:['V Nastavení je nahoře mzda od prosince 2026 a zvlášť stravné. Staré hodinové sazby jsou schované v rozbalovací části.','Na Dnes u měsíce od prosince hned vidíš hrubou mzdu, čistou mzdu a cesťák.']},{id:'2026-12-05q',title:'Co je nového',lines:['U dne od prosince 2026 vybereš, na kterém jeřábu jsi jel. Předvyplní se hlavní jeřáb z Nastavení.','Když den jedeš na jiném jeřábu, uvidíš to v detailu. Měsíc ukáže hodiny podle jeřábu a případný doplatek za zástup.']},{id:'2026-12-05p',title:'Co je nového',lines:['Od prosince 2026 se mzda počítá podle nové mzdové směrnice.','V Nastavení a u měsíce vybereš kategorii jeřábu.','Na konci měsíce zadáš body osobního ohodnocení.','Čistá mzda počítá i daňové zvýhodnění na děti. Starší měsíce zůstávají beze změny.']},{id:'2026-12-05o',title:'Co je nového',lines:['Detail dne už ukazuje součet za celý den, když máš víc úseků.']},{id:'2026-12-05n',title:'Co je nového',lines:['Oprava: úprava druhého úseku dne už nepřepíše první.']},{id:'2026-12-05m',title:'Co je nového',lines:['V Rychlé docházce a na Dnes je u stazky tlačítko Smazat. Před smazáním se aplikace zeptá.']},{id:'2026-12-05l',title:'Co je nového',lines:['Stazku smažeš tlačítkem Smazat. Aplikace se před smazáním vždycky zeptá.']},{id:'2026-12-05k',title:'Co je nového',lines:['Depo den zůstane depo i po volbě Bez stazky a uložení.']},{id:'2026-12-05j',title:'Co je nového',lines:['Depo na Dnes hned zapíše den a zůstane na Dnes.','Po uložení fotky se hned ukáže malý náhled a stejná fotka se neuloží podruhé.','Chybějící stazky v týdnu a v připomínkách počítají stejné dny a je u nich napsané, které.']},{id:'2026-12-05i',title:'Co je nového',lines:['Fotka stazky z galerie se po oříznutí zase uloží.']},{id:'2026-12-05h',title:'Co je nového',lines:['Fotka stazky z galerie se po výběru hned ukáže. Když se nepodaří, můžeš to zkusit znovu.']},{id:'2026-12-05g',title:'Co je nového',lines:['Na Dnes je rozpis výdělku po řádcích, každá položka zvlášť.']},{id:'2026-12-05f',title:'Co je nového',lines:['V novém cesťáku je cíl prázdný. Místo vyber z nabídky, ať se spočítají kilometry.']},{id:'2026-12-05e',title:'Co je nového',lines:['Aktualizace se načte sama a Co je nového se otevře hned.']},{id:'2026-12-05d',title:'Co je nového',lines:['Ve Statistikách je přehled dluhu po měsících a jestli ti firma celkem dluží.']},{id:'2026-12-05c',title:'Co je nového',lines:['Co je nového se ukáže hned po aktualizaci.']},{id:'2026-12-05b',title:'Co je nového',lines:['U měsíce můžeš zadat, kolik ti skutečně přišlo, a appka ukáže, jestli firma něco dluží.']},{id:'2026-12-05',title:'Co je nového',lines:['V Co je nového uvidíš všechny novinky od posledního otevření, i když jich bylo víc.']},{id:'2026-12-04b',title:'Co je nového',lines:['Kilometry v cesťáku se počítají správně po silnici, tam i zpět.','Ve Statistikách je graf výdělků po měsících.','Ve Statistikách vidíš, kolik hodin jsi odpracoval na kterém jeřábu.']},{id:'2026-12-04',title:'Co je nového',lines:['Při psaní místa se nabízejí obce z celé ČR, i v cesťáku.','Další úsek cesťáku odjíždí z místa, kam jsi dojel.','Sick day ani dovolenou už nejde zapsat nad nárok.']}];
 let newsCloud='';
 function newsIdCmp(a,b){a=String(a||'');b=String(b||'');return a<b?-1:a>b?1:0}
 function newsMax(ids){let m='';for(const id of ids||[]){const s=String(id||'').trim();if(s&&newsIdCmp(s,m)>0)m=s}return m}
